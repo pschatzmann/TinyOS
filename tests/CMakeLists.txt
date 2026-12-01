@@ -1,0 +1,5 @@
+add_executable(tinyos_tests test_tinyos.cpp)
+target_link_libraries(tinyos_tests PRIVATE TinyOS)
+target_compile_definitions(tinyos_tests PRIVATE ARDUINO)
+target_compile_options(tinyos_tests PRIVATE -Wall -Wno-unused-function)
+add_test(NAME tinyos.unit COMMAND tinyos_tests)
