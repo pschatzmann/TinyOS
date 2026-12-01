@@ -14,8 +14,8 @@ library for Arduino and the desktop. It is built on
 
 ## Features
 
-- **Home screen** with a clock and an icon for every registered app
-- **Status bar** (time, optional WiFi and battery) and **navigation bar** with
+- **Home screen** with an icon for every registered app
+- **Status bar** (time, date, optional WiFi and battery) and **navigation bar** with
   back, home and recent apps; full screen apps use edge swipes instead
 - **App registration API**: an app is a name, an icon and a factory
 - **Documents by type**: `open(path)` starts the app registered for the
@@ -89,6 +89,9 @@ More can be added with `AppInfo::setFileTypes()` or `TinyOS::associate()`.
 - **Clock**: Alarms (+ adds one: the time with a keypad, the repeat and an
   optional label; ✓ saves; a tap edits it, with Delete), Timer (1 / 5 / 10
   min, or Set for any duration as h:mm; Start, Reset) and Stopwatch (laps).
+- **E-Book**: swipe to turn pages; links (in blue) jump
+  to their chapter. The book is shown full screen; a double tap on the page
+  shows the bars (title and menu) or hides them again.
 - **Media, Images**: the menu has Open, About (Media: the supported formats)
   and Exit. The media player plays music and videos: the picture (the video,
   or a cover for music), title, info, progress and previous / play-pause /
@@ -462,7 +465,7 @@ Time app uses it. `context().wifi()` gives the apps access to it.
 os.addService([] { ntpPublisher.process(); });  // runs in every update()
 os.batteryLevel = [] { return 80; };             // status bar: battery in percent
 os.wifiLevel = [] { return 3; };                 // status bar: WiFi bars 0..4 (default: from setWifi())
-os.clock = [](tinyos::ClockTime& t) { ... };     // status bar and home screen clock
+os.clock = [](tinyos::ClockTime& t) { ... };     // the time and date of the status bar
 ```
 
 ## Configuration

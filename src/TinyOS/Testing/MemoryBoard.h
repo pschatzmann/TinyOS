@@ -90,6 +90,13 @@ class MemoryBoard : public tinygpu::LCDBoard {
     for (int i = 0; i < frames; ++i) os.update();
   }
 
+  /// Two quick taps at (x, y): a double tap.
+  template <class OS>
+  void doubleTap(OS& os, int16_t x, int16_t y, int frames = 4) {
+    tap(os, x, y, 1);
+    tap(os, x, y, frames);
+  }
+
   /// Drags from (x0, y0) to (x1, y1) in steps (a swipe).
   template <class OS>
   void swipe(OS& os, int16_t x0, int16_t y0, int16_t x1, int16_t y1, int steps = 6, int frames = 4) {

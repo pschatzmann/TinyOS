@@ -9,7 +9,7 @@
 namespace tinyos {
 
 /**
- * @brief Draws the status bar (time, WiFi, battery) at the top and the
+ * @brief Draws the status bar (time, date, WiFi, battery) at the top and the
  * navigation bar (back, home, recents) at the bottom of the physical
  * display. Each bar is rendered into its own small buffer and written to its
  * position on the display.
@@ -37,7 +37,15 @@ class SystemBars {
     s.clear(bg);
     tinygpu::IFont<RGB>& font = SystemFonts::body();
     const int32_t ty = (statusHeight_ - textHeight(font)) / 2;
-    font.drawText(s, 8, static_cast<int16_t>(ty), formatTime(time).c_str(), fg, bg, false);
+    const std::string clock = formatTime(time);
+    font.drawText(s, 8, static_cast<int16_t>(ty), clock.c_str(), fg, bg, false);
+    // the date in the middle (when it is known and fits between the time and the icons)
+    const std::string date = formatDate(time);
+    const int32_t dateW = date.empty() ? 0 : textWidth(font, date.c_str());
+    const int32_t dateX = (width_ - dateW) / 2;
+    if (dateW > 0 && dateX > 8 + textWidth(font, clock.c_str()) + 8 && dateX + dateW < width_ - 6 - statusHeight_ * 2) {
+      font.drawText(s, static_cast<int16_t>(dateX), static_cast<int16_t>(ty), date.c_str(), fg, bg, false);
+    }
 
     int32_t x = width_ - 6;
     const int32_t iconH = statusHeight_ * 70 / 100;

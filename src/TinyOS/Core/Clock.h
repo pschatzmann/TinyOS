@@ -8,7 +8,7 @@
 
 namespace tinyos {
 
-/// Time of day for the status bar and the home screen clock.
+/// Time of day and date for the status bar.
 struct ClockTime {
   int hour = 0;
   int minute = 0;

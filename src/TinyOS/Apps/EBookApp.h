@@ -115,7 +115,7 @@ class EBookApp : public Application {
   using Reader = tinymobi::MobiReaderApp<RGB, Doc>;
 
   static AppInfo& install(TinyOS& os, const char* name = kName) {
-    // immersive: the book full screen; a tap on the page shows the bars
+    // immersive: the book full screen; a double tap on the page shows the bars
     return os.registerApp<EBookApp>(name, icons::book)
         .setColor(0x6D4C41)
         .setFileTypes(".mobi,.azw,.azw3,.prc")
@@ -254,8 +254,8 @@ class EBookApp : public Application {
     reader_->storeCachedCover = [this](const std::string& key, const tinygpu::Surface<RGB>& cover) {
       storeCover(key, cover);
     };
-    // a tap on the page switches the immersive mode: full screen without the bars
-    reader_->onTapPage = [this]() { context_->setFullScreen(!context_->isFullScreen()); };
+    // a double tap on the page switches the immersive mode: full screen without the bars (a single tap could be meant for a link)
+    reader_->onDoubleTapPage = [this]() { context_->setFullScreen(!context_->isFullScreen()); };
     // the open dialog and the bookmarks with the fonts of the other dialogs
     reader_->setDialogTypography(systemTypography());
     reader_->begin();

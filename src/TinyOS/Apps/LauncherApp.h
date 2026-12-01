@@ -41,29 +41,6 @@ class WallpaperWidget : public tinymd::Widget<RGB> {
   RGB top_, bottom_;
 };
 
-/// The big clock of the home screen: time and date.
-class ClockWidget : public tinymd::Widget<RGB> {
- public:
-  void setTime(const ClockTime& t) {
-    time_ = formatTime(t);
-    date_ = formatDate(t);
-  }
-  void draw(tinygpu::ISurface<RGB>& target) override {
-    tinygpu::IFont<RGB>& big = SystemFonts::large();
-    tinygpu::IFont<RGB>& small = SystemFonts::body();
-    const RGB white = rgb(0xFFFFFF);
-    int32_t y = bounds.y + 12;
-    drawShadowText(target, big, bounds.centerX() - textWidth(big, time_.c_str()) / 2, y, time_.c_str(), white);
-    y += textHeight(big) + 4;
-    if (!date_.empty()) {
-      drawShadowText(target, small, bounds.centerX() - textWidth(small, date_.c_str()) / 2, y, date_.c_str(), white);
-    }
-  }
-
- private:
-  std::string time_, date_;
-};
-
 /// An app on the home screen: a colored tile with the icon and the name below.
 class AppIconWidget : public tinymd::Widget<RGB> {
  public:
@@ -110,8 +87,9 @@ class AppIconWidget : public tinymd::Widget<RGB> {
 };
 
 /**
- * @brief The home screen: a wallpaper with a clock and a grid of the apps
- * that are registered (and not hidden). A tap starts the app.
+ * @brief The home screen: a wallpaper with a grid of the apps that are
+ * registered (and not hidden). A tap starts the app. The time and the date
+ * are shown in the status bar.
  */
 class LauncherApp : public ScreenApplication {
  public:
@@ -132,10 +110,6 @@ class LauncherApp : public ScreenApplication {
                          tinymd::blend(primary, rgb(0x000000), dark ? 0.95f : 0.8f));
     screen().addWidget(wallpaper_);
 
-    clock_.bounds = tinymd::Bounds(0, 0, width(), kClockHeight);
-    updateClock();
-    screen().addWidget(clock_);
-
     const std::vector<const AppInfo*> apps = context().registry().launcherApps();
     int32_t columns = width() / 76;
     if (columns < 3) columns = 3;
@@ -145,7 +119,7 @@ class LauncherApp : public ScreenApplication {
     if (tile > 56) tile = 56;
     if (tile < 32) tile = 32;
     const int32_t cellH = tile + AppIconWidget::kLabelGap + textHeight(SystemFonts::small()) + 18;
-    const int32_t top = kClockHeight + 8;
+    const int32_t top = 16;
     for (size_t i = 0; i < apps.size(); ++i) {
       const int32_t col = static_cast<int32_t>(i) % columns;
       const int32_t row = static_cast<int32_t>(i) / columns;
@@ -169,23 +143,9 @@ class LauncherApp : public ScreenApplication {
     if (offset > 0 && content > height()) screen().setScrollOffset(std::min(offset, content - height()));
   }
 
-  bool tick(uint32_t) override { return updateClock(); }
-
  private:
-  static constexpr int32_t kClockHeight = 84;
   WallpaperWidget wallpaper_;
-  ClockWidget clock_;
   std::deque<AppIconWidget> icons_;  // deque: stable addresses for the screen
-  int minute_ = -1;
-
-  bool updateClock() {
-    ClockTime t;
-    context().now(t);
-    if (t.minute == minute_) return false;
-    minute_ = t.minute;
-    clock_.setTime(t);
-    return true;
-  }
 };
 
 }  // namespace tinyos
