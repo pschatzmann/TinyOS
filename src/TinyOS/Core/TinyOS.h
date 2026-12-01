@@ -56,6 +56,8 @@ namespace tinyos {
  *   the last app.
  * Full screen apps (AppInfo::setFullScreen()) have no bars: a swipe from the
  * left edge to the right is back, a swipe up from the bottom edge is home.
+ * An app that went full screen itself (setFullScreen(true), e.g. a book or a
+ * video) leaves it again with a swipe down from the top edge.
  *
  * Documents are opened by type: open(path) starts the app that is registered
  * for the extension of the file (AppInfo::setFileTypes(), associate()).
@@ -370,7 +372,7 @@ class TinyOS : public AppContext {
 
  private:
   enum class Command { kNone, kLaunch, kSwitch, kFinish, kHome, kRestart };
-  enum class TouchOwner { kNone, kApp, kStatusBar, kNavBar, kEdgeLeft, kEdgeBottom };
+  enum class TouchOwner { kNone, kApp, kStatusBar, kNavBar, kEdgeLeft, kEdgeBottom, kEdgeTop };
 
   struct Pending {
     Command command = Command::kNone;
@@ -435,6 +437,7 @@ class TinyOS : public AppContext {
   bool statusDirty_ = true;
   bool navDirty_ = true;
   int lastMinute_ = -1;
+  int lastDate_ = -2;  // the date shown: -1 none, -2 not drawn yet
   int lastBattery_ = -2;
   int lastWifi_ = -2;
 
@@ -713,6 +716,8 @@ class TinyOS : public AppContext {
       // full screen by setFullScreen(): the app has its left edge (e.g. swipes)
       if (p.x < TINYOS_EDGE_ZONE && !immersive_) return TouchOwner::kEdgeLeft;
       if (p.y >= h - TINYOS_EDGE_ZONE) return TouchOwner::kEdgeBottom;
+      // immersive (setFullScreen()): a swipe down from the top edge shows the bars
+      if (p.y < TINYOS_EDGE_ZONE && immersive_) return TouchOwner::kEdgeTop;
       return TouchOwner::kApp;
     }
     if (p.y < TINYOS_STATUS_BAR_HEIGHT) return TouchOwner::kStatusBar;
@@ -740,6 +745,9 @@ class TinyOS : public AppContext {
       case TouchOwner::kEdgeBottom:
         if (start_.y - last_.y >= TINYOS_EDGE_SWIPE_DISTANCE) home();
         break;
+      case TouchOwner::kEdgeTop:
+        if (last_.y - start_.y >= TINYOS_EDGE_SWIPE_DISTANCE) setFullScreen(false);
+        break;
       default:
         break;
     }
@@ -753,10 +761,13 @@ class TinyOS : public AppContext {
     now(time);
     const int battery = batteryLevel ? batteryLevel() : -1;
     const int wifi = wifiStatusLevel();
-    if (time.minute != lastMinute_ || battery != lastBattery_ || wifi != lastWifi_) statusDirty_ = true;
+    // the date too: e.g. NTP gives the date in the middle of a minute
+    const int date = time.hasDate ? time.year * 400 + time.month * 32 + time.day : -1;
+    if (time.minute != lastMinute_ || date != lastDate_ || battery != lastBattery_ || wifi != lastWifi_) statusDirty_ = true;
     if (statusDirty_) {
       bars_.drawStatus(time, battery, wifi);
       lastMinute_ = time.minute;
+      lastDate_ = date;
       lastBattery_ = battery;
       lastWifi_ = wifi;
       statusDirty_ = false;

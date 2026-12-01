@@ -67,7 +67,10 @@ More can be added with `AppInfo::setFileTypes()` or `TinyOS::associate()`.
 
 - **Navigation**: back (◁) goes back a step (up a folder, closes a dialog,
   closes the app), home (○) shows the home screen, recents (□) lists the
-  recently used apps; pressed twice, it switches to the last one.
+  recently used apps; pressed twice, it switches to the last one. Without
+  the bars (full screen): a swipe from the left edge is back, a swipe up from
+  the bottom edge is home, and in a book or a video a swipe down from the top
+  edge shows the bars again.
 - **Editor**: the document fills the screen below the app bar. A new document
   asks for its file name on the first save, and Save as always does (✓ in the
   app bar or Done saves, ✕ cancels); without an extension ".txt" is added, and
@@ -89,9 +92,11 @@ More can be added with `AppInfo::setFileTypes()` or `TinyOS::associate()`.
 - **Clock**: Alarms (+ adds one: the time with a keypad, the repeat and an
   optional label; ✓ saves; a tap edits it, with Delete), Timer (1 / 5 / 10
   min, or Set for any duration as h:mm; Start, Reset) and Stopwatch (laps).
-- **E-Book**: swipe to turn pages; links (in blue) jump
-  to their chapter. The book is shown full screen; a double tap on the page
-  shows the bars (title and menu) or hides them again.
+- **E-Book**: swipe to turn pages; links (in blue) jump to their chapter, and
+  a swipe back from there returns to the page of the link (e.g. the table of
+  contents). The book is shown full screen; a double tap on the page (or a
+  swipe down from the top edge) shows the bars (title and menu), another
+  double tap hides them again.
 - **Media, Images**: the menu has Open, About (Media: the supported formats)
   and Exit. The media player plays music and videos: the picture (the video,
   or a cover for music), title, info, progress and previous / play-pause /

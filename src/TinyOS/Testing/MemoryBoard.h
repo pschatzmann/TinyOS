@@ -90,7 +90,9 @@ class MemoryBoard : public tinygpu::LCDBoard {
     for (int i = 0; i < frames; ++i) os.update();
   }
 
-  /// Two quick taps at (x, y): a double tap.
+  /// Two quick taps at (x, y): a double tap. A tap() just before it (within
+  /// the double tap gap of the gesture detector, 350 ms) would pair with its
+  /// first tap: wait or swipe in between.
   template <class OS>
   void doubleTap(OS& os, int16_t x, int16_t y, int frames = 4) {
     tap(os, x, y, 1);

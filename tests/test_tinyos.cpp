@@ -345,6 +345,40 @@ static void testTouchRouting() {
   CHECK(os.currentAppName() == "A");
 }
 
+/// The date in the status bar: shown as soon as it is known (in the same
+/// minute), and on narrow displays too (shorter, next to the time).
+static void testStatusBarDate() {
+  for (int w : {320, 240, 160}) {
+    MemoryBoard board(w, 320);
+    TinyOS os(board);
+    bool hasDate = false;
+    os.clock = [&hasDate](ClockTime& t) {
+      t.hour = 9;
+      t.minute = 41;
+      t.weekday = 2;
+      t.day = 1;
+      t.month = 11;
+      t.year = 2026;
+      t.hasDate = hasDate;
+      return true;
+    };
+    os.begin();
+    step(os, 2);
+    // the pixels between the time (about 50 pixels) and the right edge that are not the background
+    auto drawn = [&]() {
+      const RGB bg = board.memory().pixel(w - 1, 1);
+      int n = 0;
+      for (int y = 0; y < TINYOS_STATUS_BAR_HEIGHT; ++y)
+        for (int x = 60; x < w - 30; ++x) n += same(board.memory().pixel(x, y), bg) ? 0 : 1;
+      return n;
+    };
+    CHECK(drawn() == 0);  // no date yet
+    hasDate = true;       // e.g. NTP: the same minute
+    step(os, 2);
+    CHECK(drawn() > 0);
+  }
+}
+
 /// An app switches itself to full screen (and back) while it runs.
 static void testRuntimeFullScreen() {
   logbook = Log();
@@ -378,9 +412,22 @@ static void testRuntimeFullScreen() {
   os.back();
   step(os, 2);
   CHECK(os.currentAppName() == "A" && os.isFullScreen());
-  os.setFullScreen(false);
-  step(os, 2);
-  CHECK(!os.isFullScreen() && logbook.height == 320 - TINYOS_STATUS_BAR_HEIGHT - TINYOS_NAV_BAR_HEIGHT);
+  // a swipe down from the top edge shows the bars again (a short one does not)
+  board.script().press(120, 2);
+  step(os);
+  board.script().press(120, 2 + TINYOS_EDGE_SWIPE_DISTANCE / 2);
+  step(os);
+  board.script().release();
+  step(os, 2 + TINYOS_TOUCH_RELEASE_POLLS);
+  CHECK(os.currentAppName() == "A" && os.isFullScreen());
+  board.script().press(120, 2);
+  step(os);
+  board.script().press(120, 2 + TINYOS_EDGE_SWIPE_DISTANCE + 10);
+  step(os);
+  board.script().release();
+  step(os, 2 + TINYOS_TOUCH_RELEASE_POLLS);
+  CHECK(os.currentAppName() == "A" && !os.isFullScreen());
+  CHECK(logbook.height == 320 - TINYOS_STATUS_BAR_HEIGHT - TINYOS_NAV_BAR_HEIGHT);
 
   // AppInfo::setImmersive(): full screen from the first start, the bars on request
   os.registerApp("C", icons::file, [] { return new ProbeApp("C"); }).setImmersive();
@@ -421,7 +468,7 @@ static void testLauncher() {
   os.begin();
   step(os, 3);
   CHECK(os.currentAppName() == TinyOS::kHome);
-  // the first icon is in the first cell below the clock: find its tile color
+  // the first icon is in the first cell of the grid: find its tile color
   bool found = false;
   for (int y = TINYOS_STATUS_BAR_HEIGHT; y < 240 && !found; ++y)
     for (int x = 0; x < 80 && !found; ++x) found = same(board.memory().pixel(x, y), rgb(0x00FF00));
@@ -1311,6 +1358,7 @@ int main() {
   testNavigation();
   testTouchRouting();
   testViewportDisplay();
+  testStatusBarDate();
   testRuntimeFullScreen();
   testLauncher();
   testLauncherScroll();

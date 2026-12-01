@@ -39,14 +39,8 @@ class SystemBars {
     const int32_t ty = (statusHeight_ - textHeight(font)) / 2;
     const std::string clock = formatTime(time);
     font.drawText(s, 8, static_cast<int16_t>(ty), clock.c_str(), fg, bg, false);
-    // the date in the middle (when it is known and fits between the time and the icons)
-    const std::string date = formatDate(time);
-    const int32_t dateW = date.empty() ? 0 : textWidth(font, date.c_str());
-    const int32_t dateX = (width_ - dateW) / 2;
-    if (dateW > 0 && dateX > 8 + textWidth(font, clock.c_str()) + 8 && dateX + dateW < width_ - 6 - statusHeight_ * 2) {
-      font.drawText(s, static_cast<int16_t>(dateX), static_cast<int16_t>(ty), date.c_str(), fg, bg, false);
-    }
 
+    // the icons at the right
     int32_t x = width_ - 6;
     const int32_t iconH = statusHeight_ * 70 / 100;
     const int32_t iconY = (statusHeight_ - iconH) / 2;
@@ -59,6 +53,19 @@ class SystemBars {
       x -= iconH;
       tinymd::drawWifiStrength<RGB>(s, tinymd::Bounds(x, iconY, iconH, iconH), wifi, fg,
                                     tinymd::blend(fg, bg, 0.6f));
+    }
+
+    // the date between the time and the icons: in the middle if there is room,
+    // else next to the time; "Mon, 30 Nov", or "30 Nov" on narrow displays
+    const int32_t left = 8 + textWidth(font, clock.c_str()) + 8;
+    const int32_t right = x - 8;
+    std::string date = formatDate(time);
+    if (!date.empty() && textWidth(font, date.c_str()) > right - left) date = formatShortDate(time);
+    const int32_t dateW = date.empty() ? 0 : textWidth(font, date.c_str());
+    if (dateW > 0 && dateW <= right - left) {
+      int32_t dateX = (width_ - dateW) / 2;
+      if (dateX < left || dateX + dateW > right) dateX = left;
+      font.drawText(s, static_cast<int16_t>(dateX), static_cast<int16_t>(ty), date.c_str(), fg, bg, false);
     }
     display_->writeData(s, 0, 0);
   }

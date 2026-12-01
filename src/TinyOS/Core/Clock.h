@@ -75,6 +75,16 @@ inline std::string formatDate(const ClockTime& t) {
   return buf;
 }
 
+/// "30 Nov", or "" without a date.
+inline std::string formatShortDate(const ClockTime& t) {
+  static const char* months[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                                 "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+  if (!t.hasDate) return "";
+  char buf[16];
+  snprintf(buf, sizeof(buf), "%d %s", t.day, months[t.month % 12]);
+  return buf;
+}
+
 /// "09:41"
 inline std::string formatTime(const ClockTime& t) {
   char buf[8];
