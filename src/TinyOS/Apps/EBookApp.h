@@ -173,6 +173,11 @@ class EBookApp : public Application {
   /// The folder of the cached covers.
   static constexpr const char* kCoverCache = "/.tinyos/covers";
 
+  /// The file of the last reading position of a book (key from TinyMobi).
+  static std::string positionPath(const std::string& key) { return std::string(kPositions) + "/" + key + ".pos"; }
+  /// The folder of the reading positions.
+  static constexpr const char* kPositions = "/.tinyos/positions";
+
  private:
   static constexpr int kLoadingFrames = 3;
   static constexpr uint32_t kCoverMagic = 0x31564354;  // "TCV1"
@@ -254,6 +259,13 @@ class EBookApp : public Application {
     reader_->storeCachedCover = [this](const std::string& key, const tinygpu::Surface<RGB>& cover) {
       storeCover(key, cover);
     };
+    // a book opens again at its last page (also after a restart)
+    reader_->loadPosition = [this](const std::string& key, tinymobi::ReadingPosition& pos) {
+      return loadPosition(key, pos);
+    };
+    reader_->storePosition = [this](const std::string& key, const tinymobi::ReadingPosition& pos) {
+      storePosition(key, pos);
+    };
     // a double tap on the page switches the immersive mode: full screen without the bars (a single tap could be meant for a link)
     reader_->onDoubleTapPage = [this]() { context_->setFullScreen(!context_->isFullScreen()); };
     // the open dialog and the bookmarks with the fonts of the other dialogs
@@ -276,10 +288,12 @@ class EBookApp : public Application {
     const std::vector<tinymobi::Position> starts = reader_->pageStarts();
     const uint32_t index = reader_->pageIndex();
     const bool cover = reader_->isCoverShown();
+    const uint32_t firstNumber = reader_->firstPageNumber();
     const std::string library = reader_->libraryDir;
     reader_.reset();  // only one tinymd::App may exist
     makeReader(library);
-    if (!bookPath_.empty()) reader_->restorePages(starts, index, cover);
+    // the same pages with the same page numbers
+    if (!bookPath_.empty()) reader_->restorePages(starts, index, cover, firstNumber);
     return true;
   }
 
@@ -318,6 +332,34 @@ class EBookApp : public Application {
                     out->write(cover.data(), cover.size()) == cover.size();
     out.reset();
     if (!ok) fs->remove(p);  // e.g. the storage is full: no half cover
+  }
+
+  // ---- the last reading position of each book: ReadingPosition::toBytes() -----------
+
+  bool loadPosition(const std::string& key, tinymobi::ReadingPosition& pos) {
+    FileSystem* fs = context_->fileSystem();
+    if (fs == nullptr || key.empty()) return false;
+    std::unique_ptr<FileHandle> in = fs->open(positionPath(key));
+    if (!in) return false;
+    const uint32_t size = in->size();
+    if (size == 0 || size > 16 + 8 * tinymobi::ReadingPosition::kMaxStarts) return false;
+    std::vector<uint8_t> data(size);
+    if (in->read(data.data(), data.size()) != data.size()) return false;
+    return pos.fromBytes(data.data(), data.size());
+  }
+
+  void storePosition(const std::string& key, const tinymobi::ReadingPosition& pos) {
+    FileSystem* fs = context_->fileSystem();
+    if (fs == nullptr || key.empty()) return;
+    fs->makeDirectory("/.tinyos");
+    fs->makeDirectory(kPositions);
+    const std::string p = positionPath(key);
+    const std::vector<uint8_t> data = pos.toBytes();
+    std::unique_ptr<FileHandle> out = fs->open(p, true);
+    if (!out) return;
+    const bool ok = out->write(data.data(), data.size()) == data.size();
+    out.reset();
+    if (!ok) fs->remove(p);  // e.g. the storage is full: no half position
   }
 
   /// Colors the title bar like AppStyle if the reader supports it
