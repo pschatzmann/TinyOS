@@ -307,7 +307,8 @@ class MonthWidget : public tinymd::GestureArea<RGB> {
         color = t.colors.onPrimary;
         target.fillCircle(tinymd::toPx(cx), tinymd::toPx(cy), tinymd::toPx(r - (date == selected && r > 12 ? 3 : 0)), bg);
       }
-      char buf[4];
+      // large enough for any int (sign + 10 digits + terminator)
+      char buf[12];
       snprintf(buf, sizeof(buf), "%d", d);
       font.drawText(target, static_cast<int16_t>(cx - textWidth(font, buf) / 2),
                     static_cast<int16_t>(cy - textHeight(font) / 2), buf, color, bg, false);

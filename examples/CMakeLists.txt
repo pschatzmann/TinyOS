@@ -67,9 +67,15 @@ target_compile_options(custom-app PRIVATE -Wno-error)
 target_compile_features(custom-app PRIVATE cxx_std_17)
 
 # screenshots: every app of the PDA on a board in memory (no window)
-add_executable(tinyos_screenshots ${CMAKE_CURRENT_SOURCE_DIR}/../tools/screenshots/screenshots.cpp ${PDA_SOURCES})
-target_include_directories(tinyos_screenshots PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/pda)
-target_link_libraries(tinyos_screenshots PRIVATE ${TINYOS_APP_LIBRARIES})
-# no sound device: the tool uses its own audio output,
-# and no network: no NTP queries
-target_compile_definitions(tinyos_screenshots PRIVATE ${TINYOS_APP_DEFINITIONS} TINYOS_NO_MINIAUDIO TINYOS_NO_NTP_QUERIES)
+# the source is optional: skip the target if tools/screenshots/ is not present
+set(TINYOS_SCREENSHOTS_SRC ${CMAKE_CURRENT_SOURCE_DIR}/../tools/screenshots/screenshots.cpp)
+if(EXISTS ${TINYOS_SCREENSHOTS_SRC})
+  add_executable(tinyos_screenshots ${TINYOS_SCREENSHOTS_SRC} ${PDA_SOURCES})
+  target_include_directories(tinyos_screenshots PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/pda)
+  target_link_libraries(tinyos_screenshots PRIVATE ${TINYOS_APP_LIBRARIES})
+  # no sound device: the tool uses its own audio output,
+  # and no network: no NTP queries
+  target_compile_definitions(tinyos_screenshots PRIVATE ${TINYOS_APP_DEFINITIONS} TINYOS_NO_MINIAUDIO TINYOS_NO_NTP_QUERIES)
+else()
+  message(STATUS "TinyOS: tools/screenshots/screenshots.cpp not found, tinyos_screenshots is not built")
+endif()
