@@ -15,9 +15,9 @@
  * TinyMPG, TinyH264 and (ESP32) arduino-audio-driver. Switch apps off with
  * e.g. -DTINYOS_WITH_EMAIL=0 (see TinyOS/Config.h).
  */
-// the board, e.g. TINYOS_BOARD_HOSYOND_ESP32S3_28 or TINYOS_BOARD_DESKTOP (all boards of
+// the board, e.g. TINYGPU_BOARD_HOSYOND_ESP32S3_28 or TINYGPU_BOARD_DESKTOP (all boards of
 // TinyGPU and the default: see TinyOS/Config.h)
-// #define TINYOS_BOARD TINYOS_BOARD_HOSYOND_ESP32S3_28
+// #define TINYOS_BOARD TINYGPU_BOARD_HOSYOND_ESP32S3_28
 #include <Arduino.h>
 #include <SPI.h>   // display (TinyGPU)
 #include <Wire.h>  // touch (TinyGPU)

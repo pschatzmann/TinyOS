@@ -10,7 +10,7 @@
  */
 // the board (see TinyOS/Config.h; default: the Hosyond board on the ESP32, else the desktop),
 // here without the audio output and the power saving (no further libraries needed)
-// #define TINYOS_BOARD TINYOS_BOARD_HOSYOND_ESP32S3_28
+// #define TINYOS_BOARD TINYGPU_BOARD_HOSYOND_ESP32S3_28
 #define TINYOS_WITH_AUDIO 0
 #define TINYOS_WITH_SLEEP 0
 #include <Arduino.h>

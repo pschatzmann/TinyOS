@@ -110,7 +110,7 @@ One `#define` selects the board. Each board brings its display, storage, audio
 output and power saving:
 
 ```cpp
-#define TINYOS_BOARD TINYOS_BOARD_HOSYOND_ESP32S3_28
+#define TINYOS_BOARD TINYGPU_BOARD_HOSYOND_ESP32S3_28
 #include "TinyOS.h"
 #include "TinyOS/Device.h"
 ```

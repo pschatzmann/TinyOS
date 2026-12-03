@@ -6,7 +6,7 @@
  * The board is selected with one define before the include:
  *
  * @code
- *   #define TINYOS_BOARD TINYOS_BOARD_HOSYOND_ESP32S3_28
+ *   #define TINYOS_BOARD TINYGPU_BOARD_HOSYOND_ESP32S3_28
  *   #include "TinyOS/Device.h"
  *
  *   tinyos::Device device;
@@ -20,8 +20,9 @@
  *   }
  * @endcode
  *
- * The boards are those of TinyGPU (see the TINYOS_BOARD_... values in
- * TinyOS/Config.h). The default (Config.h): the Hosyond board on the ESP32,
+ * The boards are those of TinyGPU (the TINYGPU_BOARD_... values in
+ * TinyGPU/Boards/BoardIds.h; TINYGPU_BOARD_... are aliases in TinyOS/Config.h).
+ * The default (Config.h): the Hosyond board on the ESP32,
  * the desktop (Arduino-Emulator / SDL) otherwise.
  *
  * Switches: TINYOS_WITH_AUDIO (default: TINYOS_WITH_MEDIA; needs
@@ -34,8 +35,8 @@
  * sleep.
  */
 
-// The boards (TINYOS_BOARD_...) and the default board (TINYOS_BOARD) are
-// defined in TinyOS/Config.h.
+// The boards (TINYGPU_BOARD_...) are defined in TinyGPU/Boards/BoardIds.h, the
+// default board (TINYOS_BOARD) in TinyOS/Config.h.
 
 // the storage of a board
 #define TINYOS_STORAGE_NONE 0
@@ -47,55 +48,55 @@
 #include "TinyOS.h"
 
 #ifndef TINYOS_BOARD
-#error "TinyOS: select the board with #define TINYOS_BOARD TINYOS_BOARD_... (see TinyOS/Config.h)"
+#error "TinyOS: select the board with #define TINYOS_BOARD TINYGPU_BOARD_... (see TinyOS/Config.h)"
 #endif
 
-#if TINYOS_BOARD == TINYOS_BOARD_DESKTOP
+#if TINYOS_BOARD == TINYGPU_BOARD_DESKTOP
 #define TINYOS_LCD_BOARD tinygpu::LCDBoardDesktopSDL
 #define TINYOS_LCD_BOARD_ARGS TINYOS_WIDTH, TINYOS_HEIGHT
 #define TINYOS_STORAGE TINYOS_STORAGE_SD_MMC
 #define TINYOS_CAN_SLEEP 1  // arduino-lowpower: a dummy (a sleep waits)
 
-#elif TINYOS_BOARD == TINYOS_BOARD_HOSYOND_ESP32S3_28
+#elif TINYOS_BOARD == TINYGPU_BOARD_HOSYOND_ESP32S3_28
 #define TINYOS_LCD_BOARD tinygpu::LCDBoardESP32S3_2_8Display
 #define TINYOS_LCD_BOARD_ARGS
 #define TINYOS_STORAGE TINYOS_STORAGE_SD_MMC
 #define TINYOS_SD_MMC_PINS 38, 40, 39, 41, 48, 47  // CLK, CMD, D0..D3
 #define TINYOS_CAN_SLEEP 1
 
-#elif TINYOS_BOARD == TINYOS_BOARD_GUITION_ESP32S3_43
+#elif TINYOS_BOARD == TINYGPU_BOARD_GUITION_ESP32S3_43
 #define TINYOS_LCD_BOARD tinygpu::LCDBoardGuitionESP32S3_4_3Display
 #define TINYOS_LCD_BOARD_ARGS
 #define TINYOS_STORAGE TINYOS_STORAGE_LITTLEFS
 #define TINYOS_CAN_SLEEP 1
 
-#elif TINYOS_BOARD == TINYOS_BOARD_ESP32_CYD_24
+#elif TINYOS_BOARD == TINYGPU_BOARD_ESP32_CYD_24
 #define TINYOS_LCD_BOARD tinygpu::LCDBoardGuitionESP32_LVGL_2_4Display
 #define TINYOS_LCD_BOARD_ARGS
 #define TINYOS_STORAGE TINYOS_STORAGE_LITTLEFS
 #define TINYOS_CAN_SLEEP 1
 
-#elif TINYOS_BOARD == TINYOS_BOARD_GUITION_ESP32P4_43
+#elif TINYOS_BOARD == TINYGPU_BOARD_GUITION_ESP32P4_43
 // the class name says H4: the chip is an ESP32-P4 (see TinyGPU); begin() sets the SD_MMC pins
 #define TINYOS_LCD_BOARD tinygpu::LCDBoardGuitionESP32H4_4_3Display
 #define TINYOS_LCD_BOARD_ARGS
 #define TINYOS_STORAGE TINYOS_STORAGE_SD_MMC
 #define TINYOS_CAN_SLEEP 1
 
-#elif TINYOS_BOARD == TINYOS_BOARD_WEACT_STM32H750
+#elif TINYOS_BOARD == TINYGPU_BOARD_WEACT_STM32H750
 #define TINYOS_LCD_BOARD tinygpu::LCDBoardWeActMiniSTM32H750
 #define TINYOS_LCD_BOARD_ARGS
 #define TINYOS_STORAGE TINYOS_STORAGE_NONE
 #define TINYOS_CAN_SLEEP 0  // arduino-lowpower has no STM32
 
-#elif TINYOS_BOARD == TINYOS_BOARD_STM32F723_DISCOVERY
+#elif TINYOS_BOARD == TINYGPU_BOARD_STM32F723_DISCOVERY
 #include "TinyGPU/Boards/LCDBoardsSTM32F723Discovery.h"  // needs the stm32f723-disco library
 #define TINYOS_LCD_BOARD tinygpu::LCDBoardSTM32F723Discovery
 #define TINYOS_LCD_BOARD_ARGS
 #define TINYOS_STORAGE TINYOS_STORAGE_NONE
 #define TINYOS_CAN_SLEEP 0
 
-#elif TINYOS_BOARD == TINYOS_BOARD_TFT_ESPI
+#elif TINYOS_BOARD == TINYGPU_BOARD_TFT_ESPI
 #include "TinyGPU/Boards/LCDBoardsTFTeSPI.h"  // needs TFT_eSPI (configured in its User_Setup.h)
 #define TINYOS_LCD_BOARD tinygpu::LCDBoardTFTeSPI
 #define TINYOS_LCD_BOARD_ARGS TINYOS_WIDTH, TINYOS_HEIGHT, true
@@ -130,22 +131,22 @@
 // the audio output of the board
 #if TINYOS_WITH_AUDIO
 #include "AudioTools.h"  // first: the Arduino library discovery finds a library by its top level header
-#if TINYOS_BOARD == TINYOS_BOARD_DESKTOP
+#if TINYOS_BOARD == TINYGPU_BOARD_DESKTOP
 #include "AudioTools/AudioLibs/MiniAudioStream.h"
 #define TINYOS_AUDIO_OUTPUT audio_tools::MiniAudioStream
 #define TINYOS_AUDIO_OUTPUT_ARGS
-#elif TINYOS_BOARD == TINYOS_BOARD_HOSYOND_ESP32S3_28
+#elif TINYOS_BOARD == TINYGPU_BOARD_HOSYOND_ESP32S3_28
 #include "AudioTools/AudioLibs/AudioBoardStream.h"  // https://github.com/pschatzmann/arduino-audio-driver
 #define TINYOS_AUDIO_OUTPUT audio_tools::AudioBoardStream
 #define TINYOS_AUDIO_OUTPUT_ARGS audio_driver::ESP32S3HosyondDisplay
-#elif TINYOS_BOARD == TINYOS_BOARD_GUITION_ESP32S3_43
+#elif TINYOS_BOARD == TINYGPU_BOARD_GUITION_ESP32S3_43
 #define TINYOS_AUDIO_OUTPUT audio_tools::I2SStream
 #define TINYOS_AUDIO_OUTPUT_ARGS
 #define TINYOS_AUDIO_I2S_PINS 1  // the pins of the board
-#elif TINYOS_BOARD == TINYOS_BOARD_ESP32_CYD_24
+#elif TINYOS_BOARD == TINYGPU_BOARD_ESP32_CYD_24
 #define TINYOS_AUDIO_OUTPUT audio_tools::AnalogAudioStream
 #define TINYOS_AUDIO_OUTPUT_ARGS
-#elif TINYOS_BOARD == TINYOS_BOARD_GUITION_ESP32P4_43
+#elif TINYOS_BOARD == TINYGPU_BOARD_GUITION_ESP32P4_43
 #include "AudioTools/AudioLibs/AudioBoardStream.h"  // https://github.com/pschatzmann/arduino-audio-driver
 #define TINYOS_AUDIO_OUTPUT audio_tools::AudioBoardStream
 #define TINYOS_AUDIO_OUTPUT_ARGS audio_driver::GenericES8311

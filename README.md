@@ -176,7 +176,7 @@ Apps whose libraries you do not install are switched off with
 
 ### A sketch
 
-- Select the board with `#define TINYOS_BOARD TINYOS_BOARD_...` (see
+- Select the board with `#define TINYOS_BOARD TINYGPU_BOARD_...` (see
   [Boards](#boards)) before the includes, or use the default.
 - Include `<SPI.h>`, `<Wire.h>` and `TinyOS.h` first: the Arduino library
   discovery finds a library by its top level header (`TinyOS.h`,
@@ -217,7 +217,7 @@ touch the screen first, or hold BOOT and press RESET. On screens lower than
 ## Usage
 
 ```cpp
-#define TINYOS_BOARD TINYOS_BOARD_HOSYOND_ESP32S3_28  // or TINYOS_BOARD_DESKTOP (see below)
+#define TINYOS_BOARD TINYGPU_BOARD_HOSYOND_ESP32S3_28  // or TINYGPU_BOARD_DESKTOP (see below)
 #include <SPI.h>   // display (TinyGPU)
 #include <Wire.h>  // touch (TinyGPU)
 #include <TinyOS/Device.h>
@@ -252,14 +252,14 @@ desktop otherwise) are in `TinyOS/Config.h`:
 
 | `TINYOS_BOARD` | Display | Storage | Audio output | Sleep |
 |---|---|---|---|---|
-| `TINYOS_BOARD_DESKTOP` | SDL window, `TINYOS_WIDTH` x `TINYOS_HEIGHT` | the folder `SD_MMC_ROOT` (Arduino-Emulator) | `MiniAudioStream` | (waits) |
-| `TINYOS_BOARD_HOSYOND_ESP32S3_28` | Hosyond ESP32-S3 2.8", 240 x 320 | SD card (`SD_MMC`) | ES8311 (`AudioBoardStream`) | light sleep |
-| `TINYOS_BOARD_GUITION_ESP32S3_43` | Guition JC4827W543, 480 x 272 | LittleFS | I2S amplifier (`I2SStream`) | light sleep |
-| `TINYOS_BOARD_ESP32_CYD_24` | ESP32-2432S028R ("Cheap Yellow Display"), 240 x 320 | LittleFS | internal DAC (`AnalogAudioStream`) | light sleep |
-| `TINYOS_BOARD_GUITION_ESP32P4_43` | Guition JC4880P443 (ESP32-P4), 480 x 800 | SD card (`SD_MMC`) | ES8311 (`AudioBoardStream`) | light sleep |
-| `TINYOS_BOARD_WEACT_STM32H750` | WeAct MiniSTM32H750, 160 x 80, no touch | - | - | - |
-| `TINYOS_BOARD_STM32F723_DISCOVERY` | STM32F723E-Discovery, 240 x 240 | - | - | - |
-| `TINYOS_BOARD_TFT_ESPI` | any TFT_eSPI display, `TINYOS_WIDTH` x `TINYOS_HEIGHT` | - | - | - |
+| `TINYGPU_BOARD_DESKTOP` | SDL window, `TINYOS_WIDTH` x `TINYOS_HEIGHT` | the folder `SD_MMC_ROOT` (Arduino-Emulator) | `MiniAudioStream` | (waits) |
+| `TINYGPU_BOARD_HOSYOND_ESP32S3_28` | Hosyond ESP32-S3 2.8", 240 x 320 | SD card (`SD_MMC`) | ES8311 (`AudioBoardStream`) | light sleep |
+| `TINYGPU_BOARD_GUITION_ESP32S3_43` | Guition JC4827W543, 480 x 272 | LittleFS | I2S amplifier (`I2SStream`) | light sleep |
+| `TINYGPU_BOARD_ESP32_CYD_24` | ESP32-2432S028R ("Cheap Yellow Display"), 240 x 320 | LittleFS | internal DAC (`AnalogAudioStream`) | light sleep |
+| `TINYGPU_BOARD_GUITION_ESP32P4_43` | Guition JC4880P443 (ESP32-P4), 480 x 800 | SD card (`SD_MMC`) | ES8311 (`AudioBoardStream`) | light sleep |
+| `TINYGPU_BOARD_WEACT_STM32H750` | WeAct MiniSTM32H750, 160 x 80, no touch | - | - | - |
+| `TINYGPU_BOARD_STM32F723_DISCOVERY` | STM32F723E-Discovery, 240 x 240 | - | - | - |
+| `TINYGPU_BOARD_TFT_ESPI` | any TFT_eSPI display, `TINYOS_WIDTH` x `TINYOS_HEIGHT` | - | - | - |
 
 `device.storage()` is `nullptr` on the boards without storage. `TINYOS_WITH_AUDIO=0` leaves the audio output out (no arduino-audio-tools
 needed), `TINYOS_WITH_SLEEP=0` the power saving (no arduino-lowpower). Only
