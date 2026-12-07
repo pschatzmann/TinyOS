@@ -29,6 +29,7 @@
 #include "TinyOS/FS/PosixFileSystem.h"
 #endif
 #include "TinyOS/Core/Clock.h"
+#include "TinyOS/Core/Interruption.h"
 #include "TinyOS/Core/Settings.h"
 #include "TinyOS/Core/AppRegistry.h"
 #include "TinyOS/Core/Application.h"

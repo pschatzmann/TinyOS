@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "TinyOS/Core/AlarmClock.h"
+#include "TinyOS/Core/Interruption.h"
 #include "TinyOS/Core/ScreenApplication.h"
 #include "TinyOS/Core/TinyOS.h"
 #include "TinyOS/UI/AppStyle.h"
@@ -122,19 +123,31 @@ class ClockApp : public ScreenApplication {
   static AppInfo& install(TinyOS& os, const char* name = kName) {
     AlarmClock& clock = AlarmClock::instance();
     clock.begin(os.fileSystem());
+    // the ringing screen; during a phone call (Interruption) it waits for the
+    // end of the call
+    static bool ringScreenPending = false;
+    auto showRinging = [&os]() {
+      ringScreenPending = Interruption::active();
+      if (ringScreenPending) return;
+      os.wakeUp();
+      if (os.currentAppName() != RingingApp::kName) os.launch(RingingApp::kName);
+    };
     uint32_t last = 0;
-    os.addService([&os, last]() mutable {
+    os.addService([&os, last, showRinging]() mutable {
       const uint32_t now = millisNow();
       if (now - last < 200) return;
       last = now;
       ClockTime t;
       os.now(t);
-      AlarmClock::instance().check(t, now);
+      AlarmClock& clock = AlarmClock::instance();
+      clock.check(t, now);
+      // the call is over (the app before it is back): an alarm that still rings shows its screen
+      if (ringScreenPending && !Interruption::active()) {
+        ringScreenPending = false;
+        if (clock.ringing() != AlarmClock::Ring::kNone) showRinging();
+      }
     });
-    clock.onRingStarted = [&os]() {
-      os.wakeUp();
-      if (os.currentAppName() != RingingApp::kName) os.launch(RingingApp::kName);
-    };
+    clock.onRingStarted = showRinging;
     // a sleeping device wakes up in time for the next alarm or the timer
     os.addWakeupSource([&os]() {
       ClockTime t;

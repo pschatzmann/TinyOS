@@ -139,7 +139,8 @@ class TinyOS : public AppContext {
   /// music is playing).
   void addWakeLock(std::function<bool()> lock) { wakeLocks_.push_back(std::move(lock)); }
   /// A wake-up source returns the milliseconds until it needs the device
-  /// again (e.g. the next alarm); the sleeps end in time for it.
+  /// again (e.g. the next alarm); the sleeps end in time for it. 0: the device
+  /// is needed now and does not sleep (the screen still goes off).
   void addWakeupSource(std::function<uint32_t()> msUntil) { wakeupSources_.push_back(std::move(msUntil)); }
   /// Switches the screen on again (e.g. when an alarm rings).
   void wakeUp() {
@@ -225,7 +226,10 @@ class TinyOS : public AppContext {
     countUpdate();
     for (auto& service : services_) service();
     if (screenOff_) {
-      if (sleep_) sleep_(sleepBudgetMs());
+      // a wake-up source that needs the device now (0, e.g. a phone that must hear its calls): the screen
+      // stays off, but the device does not sleep
+      const uint32_t budget = sleep_ ? sleepBudgetMs() : 0;
+      if (budget > 0) sleep_(budget);
       return;
     }
     if (current_) current_->update();

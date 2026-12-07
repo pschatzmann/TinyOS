@@ -287,6 +287,10 @@ class VideoPlayback {
   /// Reads the file (at the speed of the video). True when the video just ended.
   bool update() {
     if (!playing_) return false;
+    if (MediaOutput::isInterrupted()) {  // a phone call: the video pauses (play goes on)
+      pause();
+      return false;
+    }
     const uint32_t begin = millisNow();
     while (millisNow() - begin < kBudgetMs && !aheadOfTime()) {
       if (pipeline_->player.copy() == 0) {

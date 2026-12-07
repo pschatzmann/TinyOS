@@ -882,13 +882,27 @@ static void testSettingsApp() {
   CHECK(settings != nullptr);
   if (settings == nullptr) return;
   CHECK(settings->wifiText() == "Not connected");
+  // About (the third item of the menu): the system information
+  settings->showMenu();
+  step(os, 2);
+  board.tap(os, 320 - 84, TINYOS_STATUS_BAR_HEIGHT + 56 + 2 * 44 + 22);
+  step(os, 3);
+  CHECK(os.currentAppName() == AboutApp::kName);
+  AboutApp* about = dynamic_cast<AboutApp*>(os.currentApp());
+  CHECK(about != nullptr);
+  if (about == nullptr) return;
   bool hasUptime = false, hasCpu = false, hasDisplay = false;
-  for (const SystemInfo::Line& line : settings->info()) {
+  for (const SystemInfo::Line& line : about->info()) {
     hasUptime |= line.first == "Uptime";
     hasCpu |= line.first == "CPU";
     hasDisplay |= line.first == "Display" && line.second.find("320 x 480") == 0;
   }
   CHECK(hasUptime && hasCpu && hasDisplay);
+  os.back();
+  step(os, 3);
+  CHECK(os.currentAppName() == SettingsApp::kName);
+  settings = dynamic_cast<SettingsApp*>(os.currentApp());
+  if (settings == nullptr) return;
   // the WiFi row (second card: bar 56 + gap 8 + one row of 56)
   board.tap(os, 160, TINYOS_STATUS_BAR_HEIGHT + 64 + 56 + 28);
   step(os, 2);
@@ -1165,6 +1179,21 @@ static void testAlarmClock() {
   step(os, 2);
   CHECK(AlarmClock::instance().ringing() == AlarmClock::Ring::kNone);
   CHECK(os.currentAppName() == "A");
+
+  // during a phone call (Interruption) the ringing screen waits for its end
+  Interruption::begin();
+  AlarmClock::instance().setTimer(100);
+  AlarmClock::instance().startTimer(millisNow());
+  usleep(250000);
+  step(os, 3);
+  CHECK(AlarmClock::instance().ringing() == AlarmClock::Ring::kTimer);
+  CHECK(os.currentAppName() == "A");
+  Interruption::end();
+  usleep(250000);
+  step(os, 3);
+  CHECK(os.currentAppName() == RingingApp::kName);
+  AlarmClock::instance().stop();
+  step(os, 2);
 
   std::string cmd = std::string("rm -rf ") + dir;
   CHECK(system(cmd.c_str()) == 0);

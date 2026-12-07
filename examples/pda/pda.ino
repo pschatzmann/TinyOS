@@ -2,7 +2,7 @@
  * @file pda.ino
  * @brief TinyOS demo: an Android like PDA with a home screen and all apps
  * (PdaApps): Calculator, E-Book, Editor, E-Mail, Files, Time, Images, Media,
- * To-do, Calendar, Clock and Settings.
+ * Phone, To-do, Calendar, Clock and Settings.
  *
  * The board (display, storage, audio output, power saving) is selected with
  * TINYOS_BOARD (TinyOS/Device.h): e.g. the Hosyond ESP32-S3 2.8" display
@@ -12,7 +12,7 @@
  * Needs TinyGPU, TinyMaterialDesign, TinyFonts, TinyJSON, arduino-lowpower
  * and, for the optional apps, TinyCalculator, TinyMobi, TinyJPEG, TinyEMail,
  * TinyFATFS, Arduino-TimeServices, TinyNTP, arduino-audio-tools, codec-helix,
- * TinyMPG, TinyH264 and (ESP32) arduino-audio-driver. Switch apps off with
+ * TinyMPG, TinyH264, TinySIP, TinyMDNS, codec-g7xx and (ESP32) arduino-audio-driver. Switch apps off with
  * e.g. -DTINYOS_WITH_EMAIL=0 (see TinyOS/Config.h).
  */
 // the board, e.g. TINYGPU_BOARD_HOSYOND_ESP32S3_28 or TINYGPU_BOARD_DESKTOP (all boards of
@@ -39,7 +39,7 @@ void setup() {
     tinyos::SampleFiles::create(*storage);  // folders and sample documents on an empty storage
     os.setFileSystem(*storage);             // also the place of the settings
   }
-  apps.install(os, device.audioOutput(), device.isSmallScreen());
+  apps.install(os, device.audioOutput(), device.isSmallScreen(), device.hasMicrophone());
   // after 60 s without a touch (Settings > Sleep selects another time) the
   // backlight goes off and the device sleeps; when the screen is on again the
   // WiFi and the time are checked

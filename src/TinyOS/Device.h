@@ -110,7 +110,7 @@
 // ---- switches and libraries --------------------------------------------------------
 
 #ifndef TINYOS_WITH_AUDIO
-#define TINYOS_WITH_AUDIO TINYOS_WITH_MEDIA
+#define TINYOS_WITH_AUDIO (TINYOS_WITH_MEDIA || TINYOS_WITH_PHONE)
 #endif
 #ifndef TINYOS_WITH_SLEEP
 #define TINYOS_WITH_SLEEP TINYOS_CAN_SLEEP
@@ -135,10 +135,12 @@
 #include "AudioTools/AudioLibs/MiniAudioStream.h"
 #define TINYOS_AUDIO_OUTPUT audio_tools::MiniAudioStream
 #define TINYOS_AUDIO_OUTPUT_ARGS
+#define TINYOS_AUDIO_DUPLEX 1  // the microphone of the computer too (the phone)
 #elif TINYOS_BOARD == TINYGPU_BOARD_HOSYOND_ESP32S3_28
 #include "AudioTools/AudioLibs/AudioBoardStream.h"  // https://github.com/pschatzmann/arduino-audio-driver
 #define TINYOS_AUDIO_OUTPUT audio_tools::AudioBoardStream
 #define TINYOS_AUDIO_OUTPUT_ARGS audio_driver::ESP32S3HosyondDisplay
+#define TINYOS_AUDIO_DUPLEX 1  // the ES8311 has a microphone (the phone)
 #elif TINYOS_BOARD == TINYGPU_BOARD_GUITION_ESP32S3_43
 #define TINYOS_AUDIO_OUTPUT audio_tools::I2SStream
 #define TINYOS_AUDIO_OUTPUT_ARGS
@@ -150,6 +152,7 @@
 #include "AudioTools/AudioLibs/AudioBoardStream.h"  // https://github.com/pschatzmann/arduino-audio-driver
 #define TINYOS_AUDIO_OUTPUT audio_tools::AudioBoardStream
 #define TINYOS_AUDIO_OUTPUT_ARGS audio_driver::GenericES8311
+#define TINYOS_AUDIO_DUPLEX 1  // the ES8311 has a microphone (the phone)
 #define TINYOS_AUDIO_I2S_PINS 1
 #define TINYOS_AUDIO_AMPLIFIER 1  // switched on by setAmplifierActive()
 #endif
@@ -180,11 +183,19 @@ class Device {
   bool begin() {
     const bool ok = beginStorage();
 #if defined(TINYOS_AUDIO_OUTPUT)
+#if defined(TINYOS_AUDIO_DUPLEX)
+    // the microphone too (the phone); without one the output alone
+    auto duplex = audio_.defaultConfig(audio_tools::RXTX_MODE);
+#if defined(TINYOS_AUDIO_I2S_PINS)
+    lcd_.setI2SPins(duplex);
+#endif
+    audioStarted_ = microphone_ = audio_.begin(duplex);
+#endif
     auto cfg = audio_.defaultConfig(audio_tools::TX_MODE);
 #if defined(TINYOS_AUDIO_I2S_PINS)
     lcd_.setI2SPins(cfg);
 #endif
-    audioStarted_ = audio_.begin(cfg);
+    if (!audioStarted_) audioStarted_ = audio_.begin(cfg);
 #if defined(TINYOS_AUDIO_AMPLIFIER)
     lcd_.setAmplifierActive(audioStarted_);
 #endif
@@ -209,6 +220,9 @@ class Device {
 #endif
     return nullptr;
   }
+
+  /// True if the audio output has a microphone as well (the phone).
+  bool hasMicrophone() const { return microphone_; }
 
   /// A short display (less than 400 pixels high).
   bool isSmallScreen() { return lcd_.height() < 400; }
@@ -252,6 +266,7 @@ class Device {
   TINYOS_AUDIO_OUTPUT audio_{TINYOS_AUDIO_OUTPUT_ARGS};
   bool audioStarted_ = false;
 #endif
+  bool microphone_ = false;  // the audio was started with the microphone (TINYOS_AUDIO_DUPLEX)
   std::function<void(bool on)> onScreen_;
 
   bool beginStorage() {

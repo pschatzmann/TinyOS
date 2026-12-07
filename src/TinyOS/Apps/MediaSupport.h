@@ -11,6 +11,7 @@
 
 #include "AudioTools.h"
 #include "AudioTools/CoreAudio/AudioMetaData/MimeResolver.h"
+#include "TinyOS/Core/Interruption.h"
 #include "TinyOS/FS/FileSystem.h"
 
 namespace tinyos {
@@ -74,6 +75,11 @@ class FileHandleStream : public Stream {
  *
  * Only one player plays at a time: claim() stops the previous user, e.g. the
  * music when a video starts.
+ *
+ * An interruption (a phone call: beginInterruption()) is different: the
+ * players do not stop but wait (Interruption::active()) and do not touch the
+ * output; at the end the output gets the format of before back and they go
+ * on. While it lasts, format() and setFormat() are about the format of before.
  */
 class MediaOutput {
  public:
@@ -102,6 +108,35 @@ class MediaOutput {
     if (s.owner == id) s.stop = nullptr;
   }
 
+  /// A phone call (or the like) takes the output for a while: the music, the
+  /// videos and the alarms wait (see the class).
+  static void beginInterruption() {
+    if (!Interruption::active() && audio() != nullptr) state().saved = audio()->audioInfo();
+    Interruption::begin();
+  }
+  /// The interruption is over: the format of before, and the players go on.
+  static void endInterruption() {
+    if (!Interruption::active()) return;
+    Interruption::end();
+    State& s = state();
+    if (!Interruption::active() && audio() != nullptr && s.saved.sample_rate > 0) audio()->setAudioInfo(s.saved);
+  }
+  static bool isInterrupted() { return Interruption::active(); }
+
+  /// The format of the output (during an interruption: the one of before).
+  static audio_tools::AudioInfo format() {
+    if (Interruption::active()) return state().saved;
+    return audio() != nullptr ? audio()->audioInfo() : audio_tools::AudioInfo();
+  }
+  /// Sets the format of the output (during an interruption: at its end).
+  static void setFormat(audio_tools::AudioInfo info) {
+    if (Interruption::active()) {
+      state().saved = info;
+    } else if (audio() != nullptr) {
+      audio()->setAudioInfo(info);
+    }
+  }
+
   /// The MIME type of a file from its extension (audio-tools MimeResolver),
   /// or nullptr if the extension is unknown.
   static const char* mimeOf(const std::string& p) {
@@ -113,6 +148,7 @@ class MediaOutput {
   struct State {
     std::function<void()> stop;
     int owner = 0;
+    audio_tools::AudioInfo saved;  // the format before the interruption
   };
   static State& state() {
     static State s;

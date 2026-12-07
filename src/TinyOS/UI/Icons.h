@@ -134,6 +134,37 @@ inline void mail(Surface& t, const Bounds& r, RGB c, uint8_t th) {
   line(t, b.centerX(), y + h * 60 / 100, b.x + b.w, y, c, th);
 }
 
+/// Telephone: a handset (the handle bent around the lower left, the earpiece
+/// at the top and the mouthpiece at the right).
+inline void phone(Surface& t, const Bounds& r, RGB c, uint8_t th) {
+  const Bounds b = square(r, 84);
+  const float cx = b.x + b.w * 0.88f, cy = b.y + b.h * 0.12f, rad = b.w * 0.74f;
+  const uint8_t body = static_cast<uint8_t>(b.w / 5 > th ? b.w / 5 : th);
+  const uint8_t pad = static_cast<uint8_t>(body * 2);
+  // the handle: a quarter circle from the left (180 degrees) to the bottom (90 degrees)
+  const int kSteps = 10;
+  for (int i = 0; i < kSteps; ++i) {
+    const float a0 = 3.14159265f * (1.0f - 0.5f * i / kSteps), a1 = 3.14159265f * (1.0f - 0.5f * (i + 1) / kSteps);
+    line(t, static_cast<int32_t>(cx + cosf(a0) * rad), static_cast<int32_t>(cy + sinf(a0) * rad),
+         static_cast<int32_t>(cx + cosf(a1) * rad), static_cast<int32_t>(cy + sinf(a1) * rad), c, body);
+  }
+  // the earpiece (top end) and the mouthpiece (right end): toward the center
+  const float len = rad * 0.36f;
+  line(t, static_cast<int32_t>(cx - rad), static_cast<int32_t>(cy), static_cast<int32_t>(cx - rad + len),
+       static_cast<int32_t>(cy), c, pad);
+  line(t, static_cast<int32_t>(cx), static_cast<int32_t>(cy + rad), static_cast<int32_t>(cx),
+       static_cast<int32_t>(cy + rad - len), c, pad);
+}
+
+/// Information: an "i" in a circle.
+inline void info(Surface& t, const Bounds& r, RGB c, uint8_t th) {
+  const Bounds b = square(r, 84);
+  const int32_t cx = b.centerX(), cy = b.centerY(), rad = b.w / 2;
+  ring(t, cx, cy, rad, c, th);
+  fill(t, cx - th, cy - rad * 55 / 100, 2 * th, 2 * th, c);
+  line(t, cx, cy - rad * 15 / 100, cx, cy + rad * 55 / 100, c, th + 1);
+}
+
 /// Folder.
 inline void folder(Surface& t, const Bounds& r, RGB c, uint8_t th) {
   const Bounds b = square(r);

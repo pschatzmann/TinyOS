@@ -48,6 +48,7 @@ library for Arduino and the desktop. It is built on
 | Time | time server: NTP, GNSS and BLE sources, NTP and BLE publishing | `TinyOS/Apps/TimeApp.h` | [Arduino-TimeServices](https://github.com/pschatzmann/Arduino-TimeServices), [TinyNTP](https://github.com/pschatzmann/TinyNTP) |
 | Images | BMP, JPEG, PNG and GIF | `TinyOS/Apps/ImageViewerApp.h` | TinyJPEG |
 | Media | music (WAV, MP3, AAC) and videos (AVI, MP4, MPEG, MPEG-TS with Motion-JPEG, H.264 or MPEG-1) | `TinyOS/Apps/MediaPlayerApp.h` | [arduino-audio-tools](https://github.com/pschatzmann/arduino-audio-tools), [codec-helix](https://github.com/pschatzmann/codec-helix), TinyJPEG, [TinyH264](https://github.com/pschatzmann/TinyH264), [TinyMPG](https://github.com/pschatzmann/TinyMPG) |
+| Phone | calls and text messages over SIP (a SIP server, or directly between the phones of the network); answers in the background | `TinyOS/Apps/PhoneApp.h` | [TinySIP](https://github.com/pschatzmann/TinySIP), [TinyMDNS](https://github.com/pschatzmann/TinyMDNS), arduino-audio-tools, [codec-g7xx](https://github.com/pschatzmann/codec-g7xx) |
 
 Every app needs TinyGPU, TinyMaterialDesign, TinyFonts and
 [TinyJSON](https://github.com/pschatzmann/TinyJSON).
@@ -113,6 +114,15 @@ More can be added with `AppInfo::setFileTypes()` or `TinyOS::associate()`.
   shows uptime, memory (heap and PSRAM on the ESP32), free storage, CPU,
   display, updates per second and the number of apps and services, updated
   every second.
+- **Phone**: TinySIP's telephone (Phone, Messages, Contacts, Log and the
+  settings). The phone runs as a service, so it can be called whichever app
+  is shown: a call that comes in switches the screen on and shows the Phone
+  app, and when the call is over the app shown before comes back. The ringtone
+  and the call take the audio output (music stops). The device stays awake
+  during a call; while the phone can be called it does not sleep (the screen
+  still goes off), as a sleeping WiFi does not hear the calls. Needs an audio
+  output with a microphone (`Device::hasMicrophone()`, e.g. the ES8311 of the
+  Hosyond board). Settings, contacts and messages are in `/.tinyos/phone`.
 - **Last documents**: E-Book, Editor, Images and Media show their last
   document again when they are started from the home screen (the book, the
   text and the picture are opened, music and videos are ready to play).
@@ -132,7 +142,7 @@ ctest --test-dir build          # unit tests and a run of every app
 The libraries are taken from the folder next to TinyOS (the Arduino libraries
 folder) if they are there, otherwise they are downloaded from GitHub. Apps can
 be switched off, e.g. `-DTINYOS_WITH_EMAIL=OFF` (also `CALCULATOR`, `EBOOK`,
-`TIME`, `IMAGES` and `MEDIA`); `-DTINYOS_TLS=OFF` builds without TLS (e-mail
+`TIME`, `IMAGES`, `MEDIA` and `PHONE`); `-DTINYOS_TLS=OFF` builds without TLS (e-mail
 then cannot fetch).
 
 - The PDA keeps its files on its "SD card": the Arduino-Emulator's `SD_MMC`
@@ -170,6 +180,7 @@ Install TinyOS and the libraries it needs in the Arduino libraries folder
 | [Arduino-TimeServices](https://github.com/pschatzmann/Arduino-TimeServices), [TinyNTP](https://github.com/pschatzmann/TinyNTP) | Time |
 | TinyJPEG | Images |
 | arduino-audio-tools, [codec-helix](https://github.com/pschatzmann/codec-helix), TinyJPEG; [TinyH264](https://github.com/pschatzmann/TinyH264), [TinyMPG](https://github.com/pschatzmann/TinyMPG) for H.264 / MPEG-1 videos | Media |
+| [TinySIP](https://github.com/pschatzmann/TinySIP), [TinyMDNS](https://github.com/pschatzmann/TinyMDNS), arduino-audio-tools, [codec-g7xx](https://github.com/pschatzmann/codec-g7xx) | Phone |
 
 Apps whose libraries you do not install are switched off with
 `TINYOS_WITH_...=0` (see [Configuration](#configuration)).
@@ -271,9 +282,9 @@ The apps appear on the home screen in the order of registration.
 
 `examples/pda` registers all apps with the services they need: the WiFi
 (`DefaultWifi`), the time from NTP (`NtpTimeService`), the sound of the alarms
-(`AlarmSound`) and sample documents on an empty storage (`SampleFiles`). The
+(`AlarmSound`), the telephone (`PhoneService`) and sample documents on an empty storage (`SampleFiles`). The
 optional apps are switched with `TINYOS_WITH_CALCULATOR`, `..._EBOOK`,
-`..._EMAIL`, `..._TIME`, `..._IMAGES` and `..._MEDIA` (`TinyOS/Config.h`,
+`..._EMAIL`, `..._TIME`, `..._IMAGES`, `..._MEDIA` and `..._PHONE` (`TinyOS/Config.h`,
 e.g. `-DTINYOS_WITH_EMAIL=0`). The apps are registered in several .cpp files
 of the sketch, with the services as global objects there: on the ESP32 one
 translation unit with every app (or every video decoder) is too large for the
@@ -442,6 +453,25 @@ tinyos::MediaPlayerApp::install(os, &audioOut);  // nullptr: videos without soun
   baseline profile:
   `ffmpeg -i in.mp4 -vf "scale=320:-2" -c:v libx264 -profile:v baseline -c:a aac -movflags +faststart out.mp4`.
 
+### Phone
+
+`PhoneService` (`TinyOS/Apps/PhoneApp.h`) owns TinySIP's `Telephone` (the
+SIP client, the audio, the files) and its `TelephoneService` (settings,
+contacts, calls, text messages, without a screen) and runs them as a TinyOS
+service. The Phone app is only the screen: TinySIP's `TelephoneGUI` attached
+to the running service while the app is shown, so nothing is lost when you
+switch apps (a message that comes in meanwhile is marked as unread).
+
+```cpp
+static tinyos::PhoneService phone(audio);  // started with RXTX_MODE: microphone and speaker
+phone.install(os);                         // the service and the Phone app
+```
+
+`install(os, keepReachable)`: with `keepReachable` (the default) a wakeup
+source keeps the device from sleeping while the phone can be called; the
+screen still goes off after the sleep time. Without it the phone is reachable
+only while the device is awake.
+
 ### Time services
 
 The Time app shows the GUI of Arduino-TimeServices. `NtpTimeService`
@@ -485,7 +515,7 @@ Set before including `TinyOS.h` (see `TinyOS/Config.h`):
 | `TINYOS_MAX_RECENTS` / `TINYOS_MAX_BACK_STACK` | 8 / 16 | |
 | `TINYOS_EDITOR_MAX_BYTES` | 32768 | larger files are opened read only |
 | `TINYOS_IMAGE_MAX_BYTES` | 1 MB | |
-| `TINYOS_WITH_CALCULATOR`, `..._EBOOK`, `..._EMAIL`, `..._TIME`, `..._IMAGES`, `..._MEDIA` | 1 | the optional apps of `examples/pda` |
+| `TINYOS_WITH_CALCULATOR`, `..._EBOOK`, `..._EMAIL`, `..._TIME`, `..._IMAGES`, `..._MEDIA`, `..._PHONE` | 1 | the optional apps of `examples/pda` |
 | `TINYOS_MAIL_ADDRESS` / `TINYOS_MAIL_PASSWORD` / `TINYOS_MAIL_SD_CS` | placeholders / 10 | the account of the e-mail app (do not commit real credentials) |
 | `TINYOS_NTP_PORT` | 123 | the NTP server of the time services |
 | `TINYOS_WIDTH` / `TINYOS_HEIGHT` | 320 / 480 | the desktop window |

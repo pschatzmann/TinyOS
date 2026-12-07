@@ -87,6 +87,11 @@
 #ifndef TINYOS_WITH_MEDIA
 #define TINYOS_WITH_MEDIA 1
 #endif
+/// Telephone: calls and text messages over SIP (TinySIP, TinyMDNS,
+/// arduino-audio-tools, codec-g7xx; needs an audio output with a microphone).
+#ifndef TINYOS_WITH_PHONE
+#define TINYOS_WITH_PHONE 1
+#endif
 
 /// The mail account of the e-mail app (Gmail: an App Password). Do not commit
 /// real credentials: define them with -D flags instead.

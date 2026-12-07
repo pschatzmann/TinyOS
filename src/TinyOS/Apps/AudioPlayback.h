@@ -122,6 +122,10 @@ class AudioPlayback {
   /// Decodes the next part of the file: called by the TinyOS service.
   void update() {
     if (state_ != State::kPlaying || !file_) return;
+    if (MediaOutput::isInterrupted()) {  // a phone call: wait (the time stands still)
+      lastMs_ = millisNow();
+      return;
+    }
     const uint32_t start = millisNow();
     uint8_t buffer[kChunk];
     while (millisNow() - start < kBudgetMs) {

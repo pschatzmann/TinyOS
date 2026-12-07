@@ -32,10 +32,11 @@
 // Settings > WiFi, the status bar and the time services
 static tinyos::DefaultWifi wifi;
 
-void PdaApps::install(tinyos::TinyOS& os, audio_tools::AudioStream* audioOut, bool smallScreen) {
+void PdaApps::install(tinyos::TinyOS& os, audio_tools::AudioStream* audioOut, bool smallScreen, bool microphone) {
   using namespace tinyos;
   (void)audioOut;
   (void)smallScreen;
+  (void)microphone;
   wifi.begin();
   os.setWifi(wifi.control());
 #if TINYOS_WITH_CALCULATOR
@@ -58,6 +59,9 @@ void PdaApps::install(tinyos::TinyOS& os, audio_tools::AudioStream* audioOut, bo
 #endif
 #if TINYOS_WITH_MEDIA
   installMedia(os, audioOut);
+#endif
+#if TINYOS_WITH_PHONE
+  if (audioOut != nullptr && microphone) installPhone(os, *audioOut);
 #endif
   TodoApp::install(os);
   CalendarApp::install(os);

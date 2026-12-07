@@ -81,6 +81,9 @@ tinyos_declare(arduino_audio_tools arduino-audio-tools https://github.com/pschat
 tinyos_declare(tinyntp TinyNTP https://github.com/pschatzmann/TinyNTP.git main)
 tinyos_declare(arduino_timeservices Arduino-TimeServices https://github.com/pschatzmann/Arduino-TimeServices.git main)
 tinyos_declare(arduino_lowpower arduino-lowpower https://github.com/pschatzmann/arduino-lowpower.git main)
+tinyos_declare(tinysip TinySIP https://github.com/pschatzmann/TinySIP.git main)
+tinyos_declare(tinymdns TinyMDNS https://github.com/pschatzmann/TinyMDNS.git main)
+tinyos_declare(arduino_libgxx codec-g7xx https://github.com/pschatzmann/codec-g7xx.git main)
 
 # The emulator first: TinyGPU's headers need the Arduino core headers.
 # EXCLUDE_FROM_ALL keeps its install rules out of cmake --install.
@@ -118,6 +121,17 @@ if(TINYOS_WITH_TIME)
 endif()
 if(TINYOS_WITH_MEDIA)
   FetchContent_MakeAvailable(arduino_helix)
+endif()
+if(TINYOS_WITH_PHONE)
+  FetchContent_MakeAvailable(arduino_audio_tools arduino_libgxx)
+  # TinySIP and TinyMDNS: header only, only their sources (their own builds add
+  # tests, a second emulator and a second arduino-audio-tools)
+  foreach(DEP tinysip tinymdns)
+    FetchContent_GetProperties(${DEP})
+    if(NOT ${DEP}_POPULATED)
+      FetchContent_Populate(${DEP})
+    endif()
+  endforeach()
 endif()
 
 # ---- workarounds for the desktop build ---------------------------------------------

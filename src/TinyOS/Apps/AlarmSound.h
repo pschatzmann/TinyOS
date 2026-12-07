@@ -17,7 +17,9 @@ namespace tinyos {
 /**
  * @brief Beeps (an 880 Hz tone, 4 times per second) while an alarm or the
  * timer rings. The beep takes the audio output (MediaOutput: music that is
- * playing stops) and gives its format back afterwards.
+ * playing stops) and gives its format back afterwards. During a phone call
+ * (MediaOutput::beginInterruption()) it is silent and beeps again afterwards
+ * if the alarm still rings.
  *
  * @code
  *   static tinyos::AlarmSound alarmSound;  // lives as long as the system
@@ -33,6 +35,7 @@ class AlarmSound {
   /// Plays the beep on out (started) whenever the AlarmClock rings.
   void install(TinyOS& os, audio_tools::AudioStream& out) {
     out_ = &out;
+    if (MediaOutput::audio() == nullptr) MediaOutput::audio() = &out;  // format(), setFormat()
     AlarmClock::instance().onRing = [this](bool on) { ring(on); };
     // the output blocks when its buffer is full: that paces the beep
     os.addService([this]() { update(); });
@@ -52,21 +55,21 @@ class AlarmSound {
     if (on) {
       // takes the audio output (music stops), remembers its format
       owner_ = MediaOutput::claim([this]() { beeping_ = false; });
-      savedInfo_ = out_->audioInfo();
+      savedInfo_ = MediaOutput::format();
       audio_tools::AudioInfo info(22050, 1, 16);
-      out_->setAudioInfo(info);
+      MediaOutput::setFormat(info);  // during a call: after it
       wave_.begin(info, 880);
       sound_.begin(info);
       beeping_ = true;
     } else {
       beeping_ = false;
       MediaOutput::release(owner_);
-      if (savedInfo_.sample_rate > 0) out_->setAudioInfo(savedInfo_);
+      if (savedInfo_.sample_rate > 0) MediaOutput::setFormat(savedInfo_);
     }
   }
 
   void update() {
-    if (!beeping_) return;
+    if (!beeping_ || MediaOutput::isInterrupted()) return;  // silent during a call
     uint8_t buffer[512];
     const bool toneOn = (millisNow() / 250) % 2 == 0;  // 4 beeps per second
     if (toneOn) {
