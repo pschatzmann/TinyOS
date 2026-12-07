@@ -9,7 +9,6 @@
 // MediaSupport.h (AudioTools.h) first: the Arduino library discovery finds a library by its top level header
 #include "TinyOS/Apps/MediaSupport.h"
 #include <TinySIP.h>
-#include "TinySIP/client/TelephoneService.h"
 #include "TinySIP/gui/client/TelephoneGUI.h"
 #include "TinyOS/Core/ScreenApplication.h"
 #include "TinyOS/Core/TinyOS.h"
@@ -20,10 +19,9 @@ namespace tinyos {
  * @brief The telephone in the background: the phone answers whichever app is
  * shown.
  *
- * Owns the TinySIP Telephone (the SIP client, the audio, the files) and the
- * TelephoneService (the logic of the phone: settings, contacts, calls, text
- * messages), which run as a TinyOS service. The Phone app is only the screen
- * of it:
+ * Owns the TinySIP Telephone (the SIP client, the audio, the files, the
+ * settings, the contacts, the calls and the text messages), which runs as a
+ * TinyOS service. The Phone app is only the screen of it:
  * - a call that comes in switches the screen on and shows the Phone app; when
  *   the call is over the app that was shown before comes back;
  * - while the phone rings or a call is on, it has the audio output: music,
@@ -48,7 +46,7 @@ class PhoneService {
 
   /// audio: the microphone and the speaker (a codec with both, e.g. the ES8311
   /// of the Hosyond board), started by the device (Device::begin()).
-  explicit PhoneService(audio_tools::AudioStream& audio) : audio_(audio), telephone_(audio, audio), service_(telephone_) {}
+  explicit PhoneService(audio_tools::AudioStream& audio) : audio_(audio), telephone_(audio, audio) {}
   PhoneService(const PhoneService&) = delete;
   PhoneService& operator=(const PhoneService&) = delete;
 
@@ -58,12 +56,10 @@ class PhoneService {
   AppInfo& install(TinyOS& os, bool keepReachable = true, const char* name = "Phone");
 
   tinysip::Telephone& telephone() { return telephone_; }
-  tinysip::TelephoneService& service() { return service_; }
 
  private:
   audio_tools::AudioStream& audio_;
   tinysip::Telephone telephone_;
-  tinysip::TelephoneService service_;
   TinyOS* os_ = nullptr;
   std::string name_;
   bool interrupting_ = false;     // MediaOutput::beginInterruption() while the phone has the audio
@@ -86,11 +82,11 @@ class PhoneApp : public ScreenApplication {
   explicit PhoneApp(PhoneService& phone) : phone_(phone) {}
 
   /// The device stays awake (and the screen on) during a call.
-  bool keepAwake() const override { return phone_.service().isInCall(); }
+  bool keepAwake() const override { return phone_.telephone().isInCall(); }
 
  protected:
   void build(const Intent&) override {
-    gui_.reset(new tinysip::TelephoneGUI<RGB>(phone_.service()));
+    gui_.reset(new tinysip::TelephoneGUI<RGB>(phone_.telephone()));
     gui_->setStatusBarVisible(false);  // TinyOS shows the time and the WiFi
     gui_->begin(screen(), tinymd::Bounds(0, 0, width(), height()));
   }
@@ -110,11 +106,11 @@ inline AppInfo& PhoneService::install(TinyOS& os, bool keepReachable, const char
   name_ = name;
   telephone_.setStorageFolder(kFolder);
   telephone_.setAudioStarted(true);  // the device has started the codec
-  service_.setMessagesActive(true);
-  service_.onCallStateChanged = [this](tinysip::SipCallState state, const String&) { callStateChanged(state); };
+  telephone_.setMessagesActive(true);
+  telephone_.onCallStateChanged = [this](tinysip::SipCallState state, const String&) { callStateChanged(state); };
   // the ringtone and the calls take the audio output: music, videos and alarms wait
   if (MediaOutput::audio() == nullptr) MediaOutput::audio() = &audio_;
-  service_.onAudioActive = [this](bool active) {
+  telephone_.onAudioActive = [this](bool active) {
     if (active == interrupting_) return;
     interrupting_ = active;
     if (active) {
@@ -123,16 +119,15 @@ inline AppInfo& PhoneService::install(TinyOS& os, bool keepReachable, const char
       MediaOutput::endInterruption();
     }
   };
-  service_.begin();  // the settings, the contacts and the messages of the last run
+  telephone_.begin();  // the settings, the contacts and the messages of the last run
   os.addService([this]() {
+    telephone_.setWifiConnected(WiFi.status() == WL_CONNECTED);
     telephone_.loop();
-    service_.setWifiConnected(WiFi.status() == WL_CONNECTED);
-    service_.update(millis());
   });
-  os.addWakeLock([this]() { return service_.isInCall(); });
+  os.addWakeLock([this]() { return telephone_.isInCall(); });
   if (keepReachable) {
     // no sleep while the phone can be called (0: the device is needed now)
-    os.addWakeupSource([this]() { return service_.isReachable() ? 0u : UINT32_MAX; });
+    os.addWakeupSource([this]() { return telephone_.isReachable() ? 0u : UINT32_MAX; });
   }
   return os.registerApp(name, icons::phone, [this]() { return new PhoneApp(*this); }).setColor(0x43A047);
 }

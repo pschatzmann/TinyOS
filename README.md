@@ -456,10 +456,10 @@ tinyos::MediaPlayerApp::install(os, &audioOut);  // nullptr: videos without soun
 ### Phone
 
 `PhoneService` (`TinyOS/Apps/PhoneApp.h`) owns TinySIP's `Telephone` (the
-SIP client, the audio, the files) and its `TelephoneService` (settings,
-contacts, calls, text messages, without a screen) and runs them as a TinyOS
-service. The Phone app is only the screen: TinySIP's `TelephoneGUI` attached
-to the running service while the app is shown, so nothing is lost when you
+SIP client, the audio, the files, the settings, the contacts, the calls and
+the text messages, without a screen) and runs it as a TinyOS service. The
+Phone app is only the screen: TinySIP's `TelephoneGUI` attached to the
+running telephone while the app is shown, so nothing is lost when you
 switch apps (a message that comes in meanwhile is marked as unread).
 
 ```cpp
