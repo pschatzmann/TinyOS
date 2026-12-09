@@ -12,8 +12,63 @@
 #include "TinySIP/gui/client/TelephoneGUI.h"
 #include "TinyOS/Core/ScreenApplication.h"
 #include "TinyOS/Core/TinyOS.h"
+#include "TinyOS/FS/FileSystem.h"
 
 namespace tinyos {
+
+/**
+ * @brief The files of the phone in the storage of TinyOS (TinyOS::setFileSystem(): SD_MMC, LittleFS...):
+ * a tinysip::SipStorage on a FileSystem.
+ */
+class PhoneStorage : public tinysip::SipStorage {
+ public:
+  explicit PhoneStorage(FileSystem& fs) : fs_(fs) {}
+
+  bool begin() override { return true; }  // the device has begun the storage
+  bool exists(const char* path) override { return fs_.exists(path); }
+  tinysip::SipFile open(const char* path, const char* mode = "r") override {
+    std::unique_ptr<FileHandle> file = fs_.open(path, mode != nullptr && mode[0] == 'w');
+    if (!file) return tinysip::SipFile();
+    return tinysip::SipFile(std::make_shared<File>(std::move(file)));
+  }
+  bool remove(const char* path) override { return fs_.remove(path); }
+  bool mkdir(const char* path) override { return fs_.makeDirectory(path); }
+
+ protected:
+  FileSystem& fs_;
+
+  /// A FileHandle as a file of the SipStorage
+  class File : public tinysip::SipFileImpl {
+   public:
+    explicit File(std::unique_ptr<FileHandle> file) : file_(std::move(file)) {}
+    ~File() override { close(); }
+    int available() override { return file_ ? file_->available() : 0; }
+    int read() override {
+      uint8_t c;
+      return file_ && file_->read(&c, 1) == 1 ? c : -1;
+    }
+    size_t read(uint8_t* data, size_t len) override { return file_ ? file_->read(data, len) : 0; }
+    int peek() override {
+      if (!file_) return -1;
+      const uint32_t pos = file_->position();
+      const int c = read();
+      file_->seek(pos);
+      return c;
+    }
+    size_t write(uint8_t c) override { return write(&c, 1); }
+    size_t write(const uint8_t* data, size_t len) override { return file_ ? file_->write(data, len) : 0; }
+    void flush() override {}
+    void close() override {
+      if (file_) file_->close();
+      file_.reset();
+    }
+    size_t size() override { return file_ ? file_->size() : 0; }
+    bool isOpen() override { return file_ != nullptr; }
+
+   private:
+    std::unique_ptr<FileHandle> file_;
+  };
+};
 
 /**
  * @brief The telephone in the background: the phone answers whichever app is
@@ -32,7 +87,8 @@ namespace tinyos {
  *   does not sleep while the phone can be called (the screen still goes off):
  *   asleep, the WiFi does not hear the calls.
  *
- * The settings, the contacts and the messages are in /.tinyos/phone.
+ * The settings, the contacts and the messages are in /.tinyos/phone of the
+ * storage of TinyOS (or of the storage of setStorage(), e.g. a share).
  *
  * @code
  *   static tinyos::PhoneService phone(audio);  // the codec: microphone and speaker
@@ -57,9 +113,15 @@ class PhoneService {
 
   tinysip::Telephone& telephone() { return telephone_; }
 
+  /// Where the phone's files are kept (e.g. a tinysip::SipSMBStorage on a share): by default the
+  /// storage of TinyOS (TinyOS::setFileSystem()). Call before install().
+  void setStorage(tinysip::SipStorage& storage) { storage_ = &storage; }
+
  private:
   audio_tools::AudioStream& audio_;
   tinysip::Telephone telephone_;
+  tinysip::SipStorage* storage_ = nullptr;     // setStorage()
+  std::unique_ptr<PhoneStorage> osStorage_;    // the storage of TinyOS
   TinyOS* os_ = nullptr;
   std::string name_;
   bool interrupting_ = false;     // MediaOutput::beginInterruption() while the phone has the audio
@@ -104,7 +166,15 @@ class PhoneApp : public ScreenApplication {
 inline AppInfo& PhoneService::install(TinyOS& os, bool keepReachable, const char* name) {
   os_ = &os;
   name_ = name;
+  if (storage_ == nullptr && os.fileSystem() != nullptr) {
+    osStorage_.reset(new PhoneStorage(*os.fileSystem()));
+    storage_ = osStorage_.get();
+  }
+  if (storage_ != nullptr) telephone_.setStorage(*storage_);
   telephone_.setStorageFolder(kFolder);
+#if TINYOS_WITH_TIME
+  tinysip::SipClock::setNtpServer(nullptr);  // the time services of TinyOS set the clock (time())
+#endif
   telephone_.setAudioStarted(true);  // the device has started the codec
   telephone_.setMessagesActive(true);
   telephone_.onCallStateChanged = [this](tinysip::SipCallState state, const String&) { callStateChanged(state); };

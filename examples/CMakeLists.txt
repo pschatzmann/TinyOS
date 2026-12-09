@@ -13,7 +13,8 @@ set(TINYOS_HEIGHT 480 CACHE STRING "Height of the PDA display")
 
 # the libraries and switches of the optional apps
 set(TINYOS_APP_LIBRARIES TinyOS arduino_lowpower SDL2::SDL2 Threads::Threads ${CMAKE_DL_LIBS})
-set(TINYOS_APP_DEFINITIONS ARDUINO IS_DESKTOP TINYGPU_AUTO_NAMESPACE TINYMD_AUTO_NAMESPACE)
+set(TINYOS_APP_DEFINITIONS ARDUINO IS_DESKTOP TINYGPU_AUTO_NAMESPACE TINYMD_AUTO_NAMESPACE
+    TINYOS_WITH_HID=0)  # the desktop: the mouse of the window is the finger
 foreach(APP CALCULATOR EBOOK EMAIL TIME IMAGES MEDIA PHONE)
   if(TINYOS_WITH_${APP})
     list(APPEND TINYOS_APP_DEFINITIONS TINYOS_WITH_${APP}=1)
@@ -50,7 +51,7 @@ arduino_sketch(pda pda/pda.ino
               TINYOS_WIDTH=${TINYOS_WIDTH} TINYOS_HEIGHT=${TINYOS_HEIGHT}
               TINYOS_NTP_PORT=12123)  # ports below 1024 need privileges
 # the apps are registered in several files (see pda/PdaApps.h: one translation unit is too large for the ESP32)
-set(PDA_SOURCES pda/apps.cpp pda/time.cpp pda/media.cpp pda/h264.cpp pda/mpeg1.cpp pda/phone.cpp)
+set(PDA_SOURCES pda/apps.cpp pda/time.cpp pda/media.cpp pda/h264.cpp pda/mpeg1.cpp pda/phone.cpp pda/hid.cpp)
 target_sources(pda PRIVATE ${PDA_SOURCES})
 # the warnings of the dependencies must not stop the build (arduino_sketch sets -Werror)
 target_compile_options(pda PRIVATE -Wno-error)

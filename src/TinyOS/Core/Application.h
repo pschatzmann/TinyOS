@@ -160,6 +160,10 @@ class Application {
   /// True while the device must not go to sleep (e.g. a video is playing),
   /// see TinyOS::setSleep().
   virtual bool keepAwake() const { return false; }
+  /// The screen that a keyboard and the mouse wheel go to (TinyOS::addInput()),
+  /// nullptr if the app has none: then the keys go to the on-screen keyboard
+  /// that is shown, and the wheel does nothing.
+  virtual tinymd::Screen<RGB>* inputScreen() { return nullptr; }
 };
 
 }  // namespace tinyos

@@ -181,6 +181,7 @@ Install TinyOS and the libraries it needs in the Arduino libraries folder
 | TinyJPEG | Images |
 | arduino-audio-tools, [codec-helix](https://github.com/pschatzmann/codec-helix), TinyJPEG; [TinyH264](https://github.com/pschatzmann/TinyH264), [TinyMPG](https://github.com/pschatzmann/TinyMPG) for H.264 / MPEG-1 videos | Media |
 | [TinySIP](https://github.com/pschatzmann/TinySIP), [TinyMDNS](https://github.com/pschatzmann/TinyMDNS), arduino-audio-tools, [codec-g7xx](https://github.com/pschatzmann/codec-g7xx) | Phone |
+| [TinyHID](https://github.com/pschatzmann/TinyHID) | a mouse and keyboard (`TINYOS_WITH_HID`) |
 
 Apps whose libraries you do not install are switched off with
 `TINYOS_WITH_...=0` (see [Configuration](#configuration)).
@@ -472,6 +473,38 @@ source keeps the device from sleeping while the phone can be called; the
 screen still goes off after the sleep time. Without it the phone is reachable
 only while the device is awake.
 
+### Mouse and keyboard
+
+`TinyOS::addInput()` takes a TinyMaterialDesign `InputExtension`, e.g.
+`tinymd::TinyHIDInput` for the keyboards and mice of
+[TinyHID](https://github.com/pschatzmann/TinyHID) (USB, BLE, Bluetooth,
+CH9350). The pointer moves over the whole display, the bars included: a click
+is a tap (Back, Home and Recents too), a drag with the button held is a swipe,
+the wheel scrolls the app under the pointer, and the keys type into the text
+field being edited. The pointer is drawn on top of the apps and the bars by
+`PointerDisplay`, which keeps a copy of the display (on the ESP32 in PSRAM):
+when only the pointer moves, two small rectangles are written and no app
+redraws. A mouse that moves wakes the screen.
+
+```cpp
+thid::USBHIDInput usbIn;            // TinyHID: the USB port as host
+thid::HIDBridge bridge;
+tinymd::TinyHIDInput<RGB> pointer;  // TinyMaterialDesign/Input/TinyHIDInput.h
+
+bridge.addInput(usbIn);
+bridge.addOutput(pointer);
+bridge.begin();
+os.addInput(pointer);
+os.addService([]() { bridge.loop(); });
+```
+
+`examples/pda` does this in `hid.cpp` (`TINYOS_WITH_HID`, on by default on the
+ESP32): on an ESP32-S2/S3/P4 with the board setting "USB Mode: USB-OTG
+(TinyUSB)" (`USBMode=default`) the USB port takes a mouse or a keyboard. There
+is no USB serial port then, and the upload needs the bootloader (hold BOOT and
+press RESET). While a USB device is connected the device does not sleep (the
+screen still goes off).
+
 ### Time services
 
 The Time app shows the GUI of Arduino-TimeServices. `NtpTimeService`
@@ -516,6 +549,7 @@ Set before including `TinyOS.h` (see `TinyOS/Config.h`):
 | `TINYOS_EDITOR_MAX_BYTES` | 32768 | larger files are opened read only |
 | `TINYOS_IMAGE_MAX_BYTES` | 1 MB | |
 | `TINYOS_WITH_CALCULATOR`, `..._EBOOK`, `..._EMAIL`, `..._TIME`, `..._IMAGES`, `..._MEDIA`, `..._PHONE` | 1 | the optional apps of `examples/pda` |
+| `TINYOS_WITH_HID` | 1 on the ESP32 | a USB mouse and keyboard in `examples/pda` ([TinyHID](https://github.com/pschatzmann/TinyHID)) |
 | `TINYOS_MAIL_ADDRESS` / `TINYOS_MAIL_PASSWORD` / `TINYOS_MAIL_SD_CS` | placeholders / 10 | the account of the e-mail app (do not commit real credentials) |
 | `TINYOS_NTP_PORT` | 123 | the NTP server of the time services |
 | `TINYOS_WIDTH` / `TINYOS_HEIGHT` | 320 / 480 | the desktop window |

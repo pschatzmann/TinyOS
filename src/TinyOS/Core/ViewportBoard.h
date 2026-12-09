@@ -72,6 +72,8 @@ class ViewportTouch : public tinygpu::TouchDriver {
 class ViewportBoard : public tinygpu::LCDBoard {
  public:
   explicit ViewportBoard(tinygpu::LCDBoard& board) : board_(board), display_(board.display()) {}
+  /// The content goes to `display` (e.g. a PointerDisplay over the panel of the board).
+  ViewportBoard(tinygpu::LCDBoard& board, tinygpu::DisplayDriver<RGB>& display) : board_(board), display_(display) {}
 
   void setArea(size_t x, size_t y, size_t w, size_t h) { display_.setArea(x, y, w, h); }
 

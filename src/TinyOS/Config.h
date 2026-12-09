@@ -92,6 +92,16 @@
 #ifndef TINYOS_WITH_PHONE
 #define TINYOS_WITH_PHONE 1
 #endif
+/// Mouse and keyboard (TinyHID; examples/pda: a USB mouse or keyboard on an
+/// ESP32-S2/S3/P4 with "USB Mode: USB-OTG (TinyUSB)"). Default: on the ESP32
+/// (on the desktop the mouse of the window is the finger).
+#ifndef TINYOS_WITH_HID
+#if defined(ESP32)
+#define TINYOS_WITH_HID 1
+#else
+#define TINYOS_WITH_HID 0
+#endif
+#endif
 
 /// The mail account of the e-mail app (Gmail: an App Password). Do not commit
 /// real credentials: define them with -D flags instead.

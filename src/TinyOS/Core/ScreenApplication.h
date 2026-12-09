@@ -45,6 +45,8 @@ class ScreenApplication : public Application {
     app_->update();
   }
 
+  tinymd::Screen<RGB>* inputScreen() override { return app_ ? &app_->screen() : nullptr; }
+
  protected:
   /// Adds the widgets to screen(). Called once by begin().
   virtual void build(const Intent& intent) = 0;

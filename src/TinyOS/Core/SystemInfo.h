@@ -6,6 +6,7 @@
  */
 #include <stdio.h>
 
+#include <functional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -21,6 +22,12 @@ namespace tinyos {
 
 struct SystemInfo {
   using Line = std::pair<std::string, std::string>;
+
+  /// Adds a line to the system information (About), e.g. the state of a
+  /// service: `value` is called whenever the lines are shown (every second).
+  static void addLine(const std::string& name, std::function<std::string()> value) {
+    extra().push_back(std::make_pair(name, std::move(value)));
+  }
 
   /// "1.5 MB", "320 KB", ...
   static std::string bytes(uint64_t n) {
@@ -78,10 +85,16 @@ struct SystemInfo {
     out.push_back(Line("Updates", buf));
     snprintf(buf, sizeof(buf), "%u apps, %u services", static_cast<unsigned>(s.apps), static_cast<unsigned>(s.services));
     out.push_back(Line("Installed", buf));
+    for (auto& e : extra()) out.push_back(Line(e.first, e.second()));
     return out;
   }
 
  private:
+  static std::vector<std::pair<std::string, std::function<std::string()>>>& extra() {
+    static std::vector<std::pair<std::string, std::function<std::string()>>> lines;
+    return lines;
+  }
+
   static void memory(std::vector<Line>& out) {
 #if defined(ESP32)
     out.push_back(Line("Heap", freeOf(ESP.getFreeHeap(), ESP.getHeapSize())));

@@ -22,6 +22,7 @@
  * - media.cpp: the media player and the sound of the alarms
  * - phone.cpp: the telephone (TinySIP), which answers calls in the
  *   background
+ * - hid.cpp: a USB mouse and keyboard (TinyHID)
  * - h264.cpp, mpeg1.cpp: the H.264 and MPEG-1 video decoders (registered by
  *   a global object: leave a file out to drop the decoder and its library)
  *
@@ -54,4 +55,5 @@ class PdaApps {
   void checkTime();                                                     // time.cpp
   void installMedia(tinyos::TinyOS& os, audio_tools::AudioStream* out);  // media.cpp
   void installPhone(tinyos::TinyOS& os, audio_tools::AudioStream& audio);  // phone.cpp
+  void installHID(tinyos::TinyOS& os);                                     // hid.cpp
 };

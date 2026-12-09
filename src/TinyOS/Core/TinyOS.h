@@ -14,6 +14,7 @@
 #include "TinyOS/Apps/RecentsApp.h"
 #include "TinyOS/Apps/WifiApp.h"
 #include "TinyOS/Core/AppRegistry.h"
+#include "TinyOS/Core/PointerDisplay.h"
 #include "TinyOS/Core/Application.h"
 #include "TinyOS/Core/TimeZones.h"
 #include "TinyOS/Core/ViewportBoard.h"
@@ -75,7 +76,7 @@ class TinyOS : public AppContext {
   static constexpr const char* kWifi = "WiFi";
 
   /// board must be fully constructed and outlive the OS.
-  explicit TinyOS(tinygpu::LCDBoard& board) : board_(board), viewport_(board) {}
+  explicit TinyOS(tinygpu::LCDBoard& board) : board_(board), pointer_(board.display()), viewport_(board, pointer_) {}
 
   ~TinyOS() override { closeCurrent(); }
 
@@ -138,6 +139,22 @@ class TinyOS : public AppContext {
   /// While a wake lock returns true the device does not go to sleep (e.g.
   /// music is playing).
   void addWakeLock(std::function<bool()> lock) { wakeLocks_.push_back(std::move(lock)); }
+
+  /// Adds a mouse and keyboard, e.g. tinymd::TinyHIDInput (TinyHID: USB,
+  /// BLE, ...). The pointer moves over the whole display (the bars too): a
+  /// click is a tap, a drag with the button held a swipe; the wheel scrolls
+  /// the app under the pointer, the keys type into the text field being
+  /// edited. The pointer is drawn on top of everything (this needs a copy of
+  /// the display in RAM: with the first input). A mouse that moves wakes the
+  /// screen. `input` must outlive the OS; at most one pointer is drawn (the
+  /// last input added).
+  void addInput(tinymd::InputExtension<RGB>& input) {
+    inputs_.push_back(&input);
+    pointer_.setOverlay(&input);
+  }
+  /// False if the copy of the display for the pointer could not be allocated
+  /// (the pointer is then not drawn; clicks work).
+  bool canDrawPointer() const { return !pointer_.failed(); }
   /// A wake-up source returns the milliseconds until it needs the device
   /// again (e.g. the next alarm); the sleeps end in time for it. 0: the device
   /// is needed now and does not sleep (the screen still goes off).
@@ -199,7 +216,7 @@ class TinyOS : public AppContext {
     // like tinymd::App: a part that fails (e.g. the touch controller) does not stop the system
     const bool ok = board_.begin();
     if (!ok) log("TinyOS: the board reported an error in begin()");
-    bars_.begin(board_, TINYOS_STATUS_BAR_HEIGHT, TINYOS_NAV_BAR_HEIGHT);
+    bars_.begin(board_, pointer_, TINYOS_STATUS_BAR_HEIGHT, TINYOS_NAV_BAR_HEIGHT);
     bars_.setTheme(theme_);
     began_ = true;
     lastActivityMs_ = millisNow();
@@ -213,8 +230,9 @@ class TinyOS : public AppContext {
     if (!began_) return;
     runPending();
     if (!current_) startApp(homeApp_, Intent());
-    pollTouch();
     const uint32_t now = millisNow();
+    pollInputs(now);
+    pollTouch();
     if (wasTouched_) {
       if (screenOff_) {
         // the touch that wakes the device is not given to the app
@@ -234,6 +252,8 @@ class TinyOS : public AppContext {
     }
     if (current_) current_->update();
     drawBars();
+    // the mouse pointer moved: two small writes (and the device stays awake)
+    if (pointer_.update()) lastActivityMs_ = now;
     // sleepNow(): once the finger is lifted (the touch would wake it again)
     if (sleepRequested_ && !wasTouched_) {
       sleepRequested_ = false;
@@ -385,7 +405,11 @@ class TinyOS : public AppContext {
   };
 
   tinygpu::LCDBoard& board_;
+  PointerDisplay pointer_;  // every write to the panel: draws the mouse pointer of addInput()
   ViewportBoard viewport_;
+  std::vector<tinymd::InputExtension<RGB>*> inputs_;  // addInput(): mice and keyboards
+  tinymd::Screen<RGB> noScreen_;  // the screen of the inputs if the app has none
+  tinymd::Bounds lastPointer_;     // where the pointer was (pollInputs())
   AppRegistry registry_;
   FileSystem* fileSystem_ = nullptr;
   std::string settingsPath_;
@@ -661,11 +685,36 @@ class TinyOS : public AppContext {
 
   // ---- touch -------------------------------------------------------------------
 
+  /// The inputs of addInput() apply what they received (keys, the wheel); a
+  /// pointer that moved counts as activity and wakes the screen.
+  void pollInputs(uint32_t now) {
+    if (inputs_.empty()) return;
+    tinymd::Screen<RGB>* screen = current_ ? current_->inputScreen() : nullptr;
+    if (screen == nullptr) screen = &noScreen_;
+    const int32_t w = static_cast<int32_t>(board_.width()), h = static_cast<int32_t>(board_.height());
+    for (tinymd::InputExtension<RGB>* input : inputs_) {
+      input->setScreenOrigin(static_cast<int32_t>(viewport_.x()), static_cast<int32_t>(viewport_.y()));
+      if (input->update(now, *screen, w, h)) {
+        screen->invalidate();
+        lastActivityMs_ = now;
+      }
+    }
+    tinymd::InputExtension<RGB>* overlay = pointer_.overlay();
+    tinymd::Bounds at;
+    if (overlay != nullptr && overlay->overlayBounds(at) && (at.x != lastPointer_.x || at.y != lastPointer_.y)) {
+      lastPointer_ = at;
+      lastActivityMs_ = now;
+      if (screenOff_) wakeUp();
+    }
+  }
+
   /// Reads the touch controller once per frame. A touch belongs to whatever it
   /// started on: the app gets the touches that started in its area (in its own
   /// coordinates), the bars and edge swipes are handled here.
   void pollTouch() {
     tinygpu::TouchDriver* touch = board_.touch();
+    // a mouse: its button is the finger at the pointer, the touch screen keeps working
+    for (tinymd::InputExtension<RGB>* input : inputs_) touch = input->touch(touch);
     tinygpu::Point p;
     bool touched = touch != nullptr && touch->isTouched() && touch->getPoint(p);
     // a reading without a touch during a touch: released only if it repeats

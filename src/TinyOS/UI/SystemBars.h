@@ -19,7 +19,11 @@ class SystemBars {
   enum Button { kNone = -1, kBack = 0, kHome = 1, kRecents = 2 };
 
   void begin(tinygpu::LCDBoard& board, int32_t statusHeight, int32_t navHeight) {
-    display_ = &board.display();
+    begin(board, board.display(), statusHeight, navHeight);
+  }
+  /// The bars are written to `display` (e.g. a PointerDisplay over the panel of the board).
+  void begin(tinygpu::LCDBoard& board, tinygpu::DisplayDriver<RGB>& display, int32_t statusHeight, int32_t navHeight) {
+    display_ = &display;
     width_ = static_cast<int32_t>(board.width());
     height_ = static_cast<int32_t>(board.height());
     statusHeight_ = statusHeight;

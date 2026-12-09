@@ -39,6 +39,9 @@ void PdaApps::install(tinyos::TinyOS& os, audio_tools::AudioStream* audioOut, bo
   (void)microphone;
   wifi.begin();
   os.setWifi(wifi.control());
+#if TINYOS_WITH_HID
+  installHID(os);
+#endif
 #if TINYOS_WITH_CALCULATOR
   CalculatorApp::install(os);
 #endif

@@ -488,6 +488,110 @@ static void testLauncher() {
   CHECK(os.currentAppName() == "A");
 }
 
+/// A mouse for TinyOS::addInput(): a 4 x 4 magenta pointer, the button is the finger.
+struct FakeMouse : public tinymd::InputExtension<RGB> {
+  struct Touch : public tinygpu::TouchDriver {
+    FakeMouse* owner = nullptr;
+    tinygpu::TouchDriver* previous = nullptr;
+    bool begin() override { return true; }
+    bool isTouched() override { return owner->down || (previous != nullptr && previous->isTouched()); }
+    bool getPoint(tinygpu::Point& p) override {
+      if (!owner->down) return previous != nullptr && previous->getPoint(p);
+      p.x = static_cast<int16_t>(owner->x);
+      p.y = static_cast<int16_t>(owner->y);
+      p.pressure = 255;
+      return true;
+    }
+  };
+  int32_t x = 100, y = 100, originY = -1;
+  bool down = false, shown = true;
+  int updates = 0;
+  Touch touch_;
+  FakeMouse() { touch_.owner = this; }
+  bool update(uint32_t, tinymd::Screen<RGB>&, int32_t, int32_t) override {
+    ++updates;
+    return false;
+  }
+  void setScreenOrigin(int32_t, int32_t oy) override { originY = oy; }
+  tinygpu::TouchDriver* touch(tinygpu::TouchDriver* previous) override {
+    touch_.previous = previous;
+    return &touch_;
+  }
+  bool overlayBounds(tinymd::Bounds& out) override {
+    if (!shown) return false;
+    out = tinymd::Bounds(x, y, 4, 4);
+    return true;
+  }
+  void drawOverlay(tinygpu::ISurface<RGB>& t, int32_t ox, int32_t oy) override {
+    for (int32_t j = 0; j < 4; ++j)
+      for (int32_t i = 0; i < 4; ++i) {
+        const int32_t px = x - ox + i, py = y - oy + j;
+        if (px >= 0 && py >= 0 && px < static_cast<int32_t>(t.width()) && py < static_cast<int32_t>(t.height()))
+          t.setPixel(px, py, RGB(255, 0, 255));
+      }
+  }
+};
+
+/// A mouse (addInput()): the pointer is drawn over the apps and the bars and
+/// moves without leaving traces; a click is a tap, also on the bars.
+static void testMouse() {
+  logbook = Log();
+  MemoryBoard board(240, 320);
+  TinyOS os(board);
+  os.registerApp("A", icons::file, [] { return new ProbeApp("A"); }).setColor(0x00FF00);
+  FakeMouse mouse;
+  os.addInput(mouse);
+  os.begin();
+  step(os, 3);
+  CHECK(mouse.updates > 0 && mouse.originY == TINYOS_STATUS_BAR_HEIGHT);
+  const RGB magenta(255, 0, 255);
+  CHECK(same(board.memory().pixel(101, 101), magenta));
+  const RGB before = board.memory().pixel(60, 101);
+  // moved: drawn at the new place, the old one shows the launcher again
+  mouse.x = 60;
+  step(os);
+  CHECK(same(board.memory().pixel(61, 101), magenta));
+  CHECK(!same(board.memory().pixel(101, 101), magenta));
+  mouse.x = 160;
+  step(os);
+  CHECK(same(board.memory().pixel(60, 101), before));
+  // over the status bar: drawn there too, and gone after it moves on
+  mouse.x = 120;
+  mouse.y = 4;
+  step(os);
+  CHECK(same(board.memory().pixel(121, 5), magenta));
+  mouse.y = 100;
+  step(os);
+  CHECK(!same(board.memory().pixel(121, 5), magenta));
+  // a click on the tile of A starts it
+  int tx = -1, ty = -1;
+  for (int yy = TINYOS_STATUS_BAR_HEIGHT; yy < 240 && tx < 0; ++yy)
+    for (int xx = 0; xx < 80 && tx < 0; ++xx)
+      if (same(board.memory().pixel(xx, yy), rgb(0x00FF00))) {
+        tx = xx + 10;
+        ty = yy + 10;
+      }
+  mouse.x = tx;
+  mouse.y = ty;
+  mouse.down = true;
+  step(os);
+  mouse.down = false;
+  step(os, 4);
+  CHECK(os.currentAppName() == "A");
+  // a click on the home button of the navigation bar
+  mouse.x = 120;
+  mouse.y = 320 - TINYOS_NAV_BAR_HEIGHT / 2;
+  mouse.down = true;
+  step(os);
+  mouse.down = false;
+  step(os, TINYOS_TOUCH_RELEASE_POLLS + 2);
+  CHECK(os.currentAppName() == TinyOS::kHome);
+  // hidden: no pointer on the panel
+  mouse.shown = false;
+  step(os);
+  CHECK(!same(board.memory().pixel(121, 320 - TINYOS_NAV_BAR_HEIGHT / 2 + 1), magenta));
+}
+
 /// The home screen keeps its scroll position when an app was opened from it.
 static void testLauncherScroll() {
   MemoryBoard board(240, 320);
@@ -1391,6 +1495,7 @@ int main() {
   testRuntimeFullScreen();
   testLauncher();
   testLauncherScroll();
+  testMouse();
   testBuiltInApps();
   testEditorMenu();
   testSettings();
